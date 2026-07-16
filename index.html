@@ -876,7 +876,7 @@
       </div>
     </div>
 
-    <div class="exec-score-badge chrome-row" id="execScoreBadge" title="Required rules followed + checklist honesty on logged trades">
+    <div class="exec-score-badge chrome-row" id="execScoreBadge" title="All rules followed (required ones count double) + checklist honesty on logged trades">
       <span>Execution Score</span>
       <b id="execScoreValue">—</b>
     </div>
@@ -1927,19 +1927,34 @@
   }
 
   // ---------- Execution Score ----------
-  // A single glanceable number combining required-rule follow-through
-  // with checklist honesty on trades actually taken. Deliberately coarse
+  // A single glanceable number combining rule follow-through with
+  // checklist honesty on trades actually taken. Deliberately coarse
   // (not a performance/P&L score) — it's about process, not outcome.
+  //
+  // IMPORTANT: every rule counts toward this score, not just ones
+  // starred "required" — otherwise checking off a plain rule visibly
+  // does nothing, which reads as broken. Required rules are weighted
+  // 2x so they still matter more, but toggling ANY rule's checkbox (via
+  // the drawer list or the compact chip) moves the number immediately.
   function computeExecutionScore(){
-    const requiredRules = rules.filter(r=>r.required);
-    const requiredDone = requiredRules.filter(r=>r.done).length;
     const trades = session.trades || [];
-    const tradesWithChecklist = trades.length;
-    const checklistSatisfiedCount = trades.filter(t=>t.checklistSatisfied).length;
-
     const parts = [];
-    if(requiredRules.length > 0) parts.push(requiredDone / requiredRules.length);
-    if(tradesWithChecklist > 0) parts.push(checklistSatisfiedCount / tradesWithChecklist);
+
+    if(rules.length > 0){
+      let totalWeight = 0, doneWeight = 0;
+      rules.forEach(r=>{
+        const w = r.required ? 2 : 1;
+        totalWeight += w;
+        if(r.done) doneWeight += w;
+      });
+      parts.push(doneWeight / totalWeight);
+    }
+
+    if(trades.length > 0){
+      const checklistSatisfiedCount = trades.filter(t=>t.checklistSatisfied).length;
+      parts.push(checklistSatisfiedCount / trades.length);
+    }
+
     if(parts.length === 0) return null;
     return Math.round((parts.reduce((a,b)=>a+b,0) / parts.length) * 100);
   }
@@ -2169,6 +2184,9 @@
     const score = (session.journal && typeof session.journal.executionScore === 'number') ? session.journal.executionScore : computeExecutionScore();
     const rows = [];
     rows.push(['Execution Score', score != null ? score + '%' : '—']);
+    if(rules.length){
+      rows.push(['All rules followed', `${rules.filter(r=>r.done).length}/${rules.length}`]);
+    }
     if(requiredRules.length){
       rows.push(['Required rules followed', `${requiredRules.filter(r=>r.done).length}/${requiredRules.length}`]);
     }
