@@ -1,0 +1,3078 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Trading Companion — Session Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void:#0F1115;
+    --panel:#171A21;
+    --panel-2:#1D212A;
+    --line:#2A2F3A;
+    --ink:#E8E6DF;
+    --ink-muted:#8B90A0;
+    --ink-faint:#5A5F6E;
+    --amber:#D9A44E;
+    --amber-dim:#8A6C34;
+    --teal:#4F9E8C;
+    --teal-dim:#2E5C51;
+    --red:#C4453F;
+    --red-dim:#5C2624;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(217,164,78,0.05), transparent 60%),
+      radial-gradient(1000px 500px at 90% 0%, rgba(79,158,140,0.05), transparent 60%),
+      var(--void);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .app{
+    max-width:1180px;
+    margin:0 auto;
+    padding:28px 24px 120px;
+  }
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding-bottom:20px;
+    border-bottom:1px solid var(--line);
+    margin-bottom:24px;
+  }
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand-mark{
+    width:34px;height:34px;border-radius:8px;
+    background:linear-gradient(135deg, var(--amber), var(--teal));
+    display:flex;align-items:center;justify-content:center;
+    font-family:'IBM Plex Mono',monospace;font-weight:700;color:#0F1115;font-size:15px;
+  }
+  .brand-text{display:flex;flex-direction:column;line-height:1.15;}
+  .brand-text .name{font-weight:600;font-size:15px;letter-spacing:0.2px;}
+  .brand-text .tag{font-size:11.5px;color:var(--ink-faint);letter-spacing:0.4px;text-transform:uppercase;}
+  .top-right{display:flex;align-items:center;gap:18px;}
+  .date-pill{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    color:var(--ink-muted);
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+  }
+  .status-pill{
+    display:flex;align-items:center;gap:7px;
+    padding:6px 12px;border-radius:999px;
+    border:1px solid var(--line);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;letter-spacing:0.6px;text-transform:uppercase;
+    color:var(--ink-muted);
+  }
+  .status-dot{width:7px;height:7px;border-radius:50%;background:var(--ink-faint);transition:background .3s;}
+  .status-pill.running .status-dot{background:var(--teal);box-shadow:0 0 8px rgba(79,158,140,0.7);}
+  .status-pill.running{color:var(--teal);border-color:var(--teal-dim);}
+  .status-pill.paused .status-dot{background:var(--amber);}
+  .status-pill.paused{color:var(--amber);border-color:var(--amber-dim);}
+
+  /* ---------- Grid ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns: 1fr 1.35fr 1fr;
+    gap:20px;
+    align-items:start;
+  }
+  @media (max-width: 980px){
+    .grid{grid-template-columns:1fr;}
+  }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:20px;
+  }
+  .panel-head{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-bottom:14px;
+  }
+  .panel-title{
+    font-size:11.5px;letter-spacing:1.4px;text-transform:uppercase;
+    color:var(--ink-faint);font-weight:600;
+  }
+
+  /* ---------- Rules panel ---------- */
+  .rule-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:420px;overflow-y:auto;}
+  .rule-item{
+    display:flex;align-items:flex-start;gap:10px;
+    padding:10px 10px;
+    border-radius:9px;
+    background:var(--panel-2);
+    border:1px solid transparent;
+    transition:border-color .15s;
+  }
+  .rule-item:hover{border-color:var(--line);}
+  .rule-check{
+    width:17px;height:17px;border-radius:5px;
+    border:1.5px solid var(--ink-faint);
+    flex-shrink:0;margin-top:2px;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    transition:all .15s;
+  }
+  .rule-check.checked{background:var(--teal);border-color:var(--teal);}
+  .rule-check svg{width:11px;height:11px;opacity:0;transition:opacity .1s;}
+  .rule-check.checked svg{opacity:1;}
+  .rule-text{
+    flex:1;font-size:13.5px;line-height:1.4;color:var(--ink);
+    word-break:break-word;
+  }
+  .rule-item.done .rule-text{color:var(--ink-faint);text-decoration:line-through;}
+  .rule-req-star{
+    font-size:11px;color:var(--amber);flex-shrink:0;margin-top:2px;cursor:pointer;user-select:none;opacity:.5;transition:opacity .15s;
+  }
+  .rule-req-star.active{opacity:1;}
+  .rule-actions{display:flex;flex-direction:column;gap:2px;flex-shrink:0;}
+  .icon-btn{
+    background:none;border:none;color:var(--ink-faint);cursor:pointer;
+    padding:2px;display:flex;align-items:center;justify-content:center;
+    border-radius:4px;transition:color .15s, background .15s;
+  }
+  .icon-btn:hover{color:var(--ink);background:rgba(255,255,255,0.04);}
+  .icon-btn svg{width:13px;height:13px;}
+  .add-rule-row{display:flex;gap:8px;margin-top:12px;}
+  input[type=text], textarea{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    color:var(--ink);
+    border-radius:8px;
+    padding:9px 11px;
+    font-family:'Inter',sans-serif;
+    font-size:13.5px;
+    outline:none;
+    transition:border-color .15s;
+    width:100%;
+  }
+  input[type=text]:focus, textarea:focus{border-color:var(--amber-dim);}
+  .btn{
+    font-family:'Inter',sans-serif;
+    font-size:12.5px;font-weight:600;
+    border-radius:8px;
+    padding:9px 14px;
+    border:1px solid var(--line);
+    background:var(--panel-2);
+    color:var(--ink);
+    cursor:pointer;
+    transition:all .15s;
+    white-space:nowrap;
+  }
+  .btn:hover{border-color:var(--ink-faint);}
+  .btn:disabled{opacity:0.35;cursor:not-allowed;}
+  .btn.primary{background:var(--teal);border-color:var(--teal);color:#0B1613;}
+  .btn.primary:hover{background:#5EB09D;}
+  .btn.amber{background:var(--amber);border-color:var(--amber);color:#241A05;}
+  .btn.amber:hover{background:#E5B463;}
+  .btn.ghost{background:transparent;}
+  .empty-hint{font-size:12.5px;color:var(--ink-faint);text-align:center;padding:20px 8px;line-height:1.5;}
+
+  /* ---------- Session / gauge panel ---------- */
+  .gauge-wrap{display:flex;flex-direction:column;align-items:center;padding:6px 0 4px;}
+  .gauge-stack{position:relative;width:230px;height:230px;}
+  .gauge-svg{width:230px;height:230px;display:block;}
+  .gauge-center{
+    position:absolute;top:0;left:0;width:100%;height:100%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  }
+  .timer-readout{font-family:'IBM Plex Mono',monospace;font-size:34px;font-weight:600;letter-spacing:1px;}
+  .timer-label{font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--ink-faint);}
+  .trade-readout{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--ink-muted);margin-top:6px;}
+  .trade-readout b{color:var(--ink);}
+
+  .session-controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px;}
+  .trade-stepper{
+    display:flex;align-items:center;justify-content:center;gap:14px;
+    margin-top:18px;padding-top:16px;border-top:1px solid var(--line);
+  }
+  .stepper-btn{
+    width:30px;height:30px;border-radius:50%;
+    border:1px solid var(--line);background:var(--panel-2);color:var(--ink);
+    font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    transition:all .15s;
+  }
+  .stepper-btn:hover{border-color:var(--ink-faint);}
+  .stepper-label{font-size:11.5px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.8px;}
+
+  .max-trades-row{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-size:12.5px;color:var(--ink-muted);}
+  .max-trades-row input{width:68px;text-align:center;padding:5px;font-family:'IBM Plex Mono',monospace;}
+
+  .pnl-readout{font-size:12px;margin-top:2px;color:var(--ink-faint);}
+  .pnl-readout.pos{color:var(--teal);}
+  .pnl-readout.neg{color:var(--red);}
+
+  .wheel-legend{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px;}
+  .wheel-legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-faint);}
+  .wheel-legend-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+
+  .wheel-seg{cursor:pointer;transition:opacity .15s;}
+  .wheel-seg:hover{opacity:0.8;}
+  .wheel-seg.open-seg{animation:segPulse 1.6s ease-in-out infinite;}
+  @keyframes segPulse{0%,100%{opacity:1;}50%{opacity:0.55;}}
+
+  .trade-log-controls{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px;align-items:center;}
+  .open-trade-banner{
+    width:100%;background:rgba(217,164,78,0.09);border:1px solid var(--amber-dim);border-radius:9px;
+    padding:10px 13px;font-size:12.5px;color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:10px;
+  }
+  .open-trade-banner b{color:var(--amber);}
+  .open-trade-banner button{flex-shrink:0;}
+
+  /* ---------- Modal overlay (shared: trade entry/exit, trade detail, end-session confirm) ---------- */
+  .modal-overlay{
+    position:fixed;inset:0;z-index:10000;
+    background:rgba(8,9,12,0.72);
+    display:none;align-items:center;justify-content:center;
+    padding:24px;
+  }
+  .modal-overlay.open{display:flex;}
+  .modal-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    max-width:460px;width:100%;max-height:85vh;overflow-y:auto;
+    padding:24px;
+  }
+  .modal-title{font-size:16px;font-weight:600;margin-bottom:4px;}
+  .modal-sub{font-size:12.5px;color:var(--ink-faint);line-height:1.5;margin-bottom:18px;}
+  .modal-field{margin-bottom:14px;}
+  .modal-field label{font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);display:block;margin-bottom:6px;}
+  .modal-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;}
+  .result-picker{display:flex;flex-wrap:wrap;gap:7px;}
+  .result-chip{
+    padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel-2);
+    font-size:12.5px;color:var(--ink-muted);cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:6px;
+  }
+  .result-chip .dot{width:8px;height:8px;border-radius:50%;}
+  .result-chip.selected{border-color:var(--ink);color:var(--ink);font-weight:600;background:var(--panel);}
+  .checklist-toggle-row{display:flex;align-items:center;gap:10px;}
+  .yn-toggle{display:flex;gap:6px;}
+  .yn-btn{padding:6px 12px;border-radius:7px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink-muted);font-size:12px;cursor:pointer;}
+  .yn-btn.selected{background:var(--teal);border-color:var(--teal);color:#08211C;font-weight:600;}
+  .modal-detail-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:12.5px;}
+  .modal-detail-row:last-child{border-bottom:none;}
+  .modal-detail-row .k{color:var(--ink-faint);}
+  .modal-detail-row .v{color:var(--ink);font-family:'IBM Plex Mono',monospace;text-align:right;}
+  .screenshot-preview{max-width:100%;border-radius:8px;margin-top:8px;border:1px solid var(--line);}
+  .file-input-btn{display:inline-block;}
+
+  /* ---------- End-session confirmation ---------- */
+  .end-confirm-list{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-direction:column;gap:8px;}
+  .end-confirm-list li{font-size:13px;color:var(--ink-muted);padding-left:16px;position:relative;line-height:1.5;}
+  .end-confirm-list li::before{content:'•';position:absolute;left:0;color:var(--amber);}
+  .end-confirm-final{font-size:12.5px;color:var(--red);font-weight:600;margin-top:4px;}
+
+  /* ---------- Reflection Mode (lockout) ---------- */
+  .reflection-wrap{max-width:900px;margin:0 auto;padding:60px 24px 100px;text-align:center;}
+  .reflection-eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:2px;text-transform:uppercase;color:var(--teal);margin-bottom:14px;}
+  .reflection-headline{font-size:26px;font-weight:600;margin-bottom:10px;}
+  .reflection-sub{font-size:14.5px;color:var(--ink-muted);line-height:1.6;max-width:520px;margin:0 auto 32px;}
+  .lock-countdown{font-family:'IBM Plex Mono',monospace;font-size:52px;font-weight:600;letter-spacing:2px;color:var(--amber);margin:8px 0 6px;}
+  .lock-countdown-label{font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--ink-faint);margin-bottom:40px;}
+  .ending-message-card{
+    max-width:480px;margin:0 auto 40px;
+    background:linear-gradient(160deg, rgba(79,158,140,0.10), rgba(217,164,78,0.05));
+    border:1px solid var(--teal-dim);border-radius:12px;padding:18px 20px;font-size:14.5px;font-style:italic;color:var(--ink);
+  }
+  .reflection-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;text-align:left;margin-top:10px;}
+  @media (max-width:800px){ .reflection-grid{grid-template-columns:1fr;} }
+  .reflection-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;}
+  .reflection-card h4{font-size:12px;letter-spacing:0.8px;text-transform:uppercase;color:var(--ink-faint);margin:0 0 10px;}
+  .reflection-card .body{font-size:13px;color:var(--ink);line-height:1.55;}
+  .reflection-stat-row{display:flex;justify-content:space-between;font-size:12.5px;padding:5px 0;color:var(--ink-muted);}
+  .reflection-stat-row b{color:var(--ink);font-family:'IBM Plex Mono',monospace;}
+  .reflection-textarea{width:100%;min-height:80px;margin-top:8px;}
+  .reentry-toast{
+    max-width:480px;margin:24px auto 0;background:rgba(196,69,63,0.08);border:1px solid var(--red-dim);
+    border-radius:10px;padding:14px 18px;font-size:13.5px;color:#F3C3C1;
+  }
+  .lock-settings-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:36px;flex-wrap:wrap;}
+  .lock-settings-row select{
+    background:var(--panel-2);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 11px;font-size:12.5px;
+  }
+
+  .notes-area{margin-top:16px;}
+  .notes-area label{font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink-faint);display:block;margin-bottom:6px;}
+  textarea{resize:vertical;min-height:64px;line-height:1.5;}
+
+  /* ---------- Mindset panel ---------- */
+  .state-grid{display:flex;flex-wrap:wrap;gap:7px;}
+  .state-chip{
+    padding:7px 12px;border-radius:999px;
+    border:1px solid var(--line);
+    background:var(--panel-2);
+    font-size:12.5px;color:var(--ink-muted);
+    cursor:pointer;transition:all .15s;
+  }
+  .state-chip:hover{border-color:var(--ink-faint);}
+  .state-chip.selected{background:var(--amber);border-color:var(--amber);color:#241A05;font-weight:600;}
+
+  .field-block{margin-top:18px;}
+  .field-block label{font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink-faint);display:block;margin-bottom:7px;}
+
+  .affirmation-card{
+    margin-top:18px;
+    background:linear-gradient(160deg, rgba(217,164,78,0.09), rgba(79,158,140,0.05));
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:16px 16px 14px;
+    position:relative;
+  }
+  .affirmation-mark{position:absolute;top:8px;left:12px;font-family:'IBM Plex Mono',monospace;font-size:26px;color:var(--amber-dim);line-height:1;}
+  .affirmation-text{
+    font-size:14.5px;line-height:1.55;color:var(--ink);
+    font-style:italic;padding-left:6px;
+  }
+
+  /* ---------- Emergency bar ---------- */
+  .emergency-dock{
+    position:fixed;left:0;right:0;bottom:0;
+    display:flex;justify-content:center;
+    padding:16px 24px;
+    background:linear-gradient(0deg, rgba(15,17,21,1) 40%, rgba(15,17,21,0));
+    pointer-events:none;
+  }
+  .emergency-btn{
+    pointer-events:auto;
+    max-width:1180px;width:100%;
+    background:transparent;
+    border:1.5px solid var(--red-dim);
+    color:#E7A9A6;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;font-weight:600;letter-spacing:1.6px;text-transform:uppercase;
+    padding:15px 20px;border-radius:12px;
+    cursor:pointer;transition:all .18s;
+    display:flex;align-items:center;justify-content:center;gap:10px;
+  }
+  .emergency-btn:hover{border-color:var(--red);background:rgba(196,69,63,0.08);color:#F3C3C1;}
+  .emergency-btn:active{transform:scale(0.995);}
+  .emergency-btn .pulse{
+    width:7px;height:7px;border-radius:50%;background:var(--red);
+    animation:pulseDot 2.2s ease-in-out infinite;
+  }
+  @keyframes pulseDot{0%,100%{opacity:0.35;}50%{opacity:1;}}
+
+  .emergency-toast{
+    position:fixed;bottom:92px;left:50%;transform:translateX(-50%) translateY(8px);
+    background:var(--panel);border:1px solid var(--red-dim);border-radius:10px;
+    padding:12px 18px;font-size:13px;color:var(--ink);max-width:420px;text-align:center;
+    opacity:0;pointer-events:none;transition:all .25s ease;
+    box-shadow:0 8px 24px rgba(0,0,0,0.4);
+  }
+  .emergency-toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto;}
+  .emergency-toast b{color:var(--amber);}
+
+  /* ---------- Chaos Mode (Phase 2) ---------- */
+  .chaos-overlay{
+    position:fixed;inset:0;z-index:9999;
+    display:none;
+    flex-direction:column;align-items:center;justify-content:center;
+    padding:32px 24px;
+    background:
+      radial-gradient(1100px 700px at 50% 0%, rgba(255,90,80,0.16), transparent 65%),
+      linear-gradient(160deg, #2A0C0B 0%, #170808 60%, #0D0505 100%);
+    text-align:center;
+    overflow-y:auto;
+  }
+  .chaos-overlay.open{display:flex;}
+  .chaos-overlay::before{
+    content:'';position:absolute;inset:0;pointer-events:none;
+    box-shadow:inset 0 0 160px rgba(196,69,63,0.35);
+    animation:chaosBreathe 3.6s ease-in-out infinite;
+  }
+  @keyframes chaosBreathe{0%,100%{opacity:0.55;}50%{opacity:1;}}
+
+  .chaos-inner{position:relative;max-width:720px;width:100%;display:flex;flex-direction:column;align-items:center;}
+
+  .chaos-eyebrow{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:3px;text-transform:uppercase;
+    color:#F0918B;margin-bottom:18px;display:flex;align-items:center;gap:9px;
+  }
+  .chaos-eyebrow .live-dot{width:8px;height:8px;border-radius:50%;background:#FF5C54;animation:pulseDot 1.1s ease-in-out infinite;}
+
+  .chaos-message{
+    font-family:'Inter',sans-serif;font-weight:700;
+    font-size:clamp(30px, 6vw, 56px);
+    line-height:1.12;color:#FFF3F1;
+    text-shadow:0 4px 30px rgba(0,0,0,0.4);
+    min-height:2.4em;display:flex;align-items:center;justify-content:center;
+    animation:chaosIn .5s cubic-bezier(.2,.8,.3,1);
+  }
+  @keyframes chaosIn{
+    0%{opacity:0;transform:scale(0.92) translateY(10px);}
+    100%{opacity:1;transform:scale(1) translateY(0);}
+  }
+
+  .chaos-sub{
+    font-size:15px;color:#E3B3AE;margin-top:6px;line-height:1.5;max-width:480px;
+  }
+
+  .chaos-countdown-wrap{margin-top:36px;display:flex;flex-direction:column;align-items:center;gap:6px;}
+  .chaos-countdown{
+    font-family:'IBM Plex Mono',monospace;font-size:44px;font-weight:600;color:#FFDAD6;letter-spacing:2px;
+  }
+  .chaos-countdown-label{font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:#B5726C;}
+
+  .chaos-actions{
+    margin-top:34px;display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;
+  }
+  .chaos-return-btn{
+    font-family:'Inter',sans-serif;font-weight:700;font-size:14.5px;letter-spacing:0.4px;
+    padding:14px 30px;border-radius:11px;
+    border:1.5px solid var(--teal);background:var(--teal);color:#08211C;
+    cursor:pointer;transition:all .2s;
+    opacity:0;transform:translateY(6px);pointer-events:none;
+  }
+  .chaos-return-btn.ready{opacity:1;transform:translateY(0);pointer-events:auto;}
+  .chaos-return-btn:hover{background:#5EB09D;}
+
+  .chaos-utility-row{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center;}
+  .chaos-link{
+    background:none;border:none;color:#C98F89;font-size:12.5px;text-decoration:underline;
+    text-underline-offset:3px;cursor:pointer;letter-spacing:0.2px;
+  }
+  .chaos-link:hover{color:#E7A9A6;}
+  .chaos-icon-toggle{
+    display:flex;align-items:center;gap:6px;background:none;border:1px solid rgba(255,255,255,0.14);
+    border-radius:999px;padding:6px 12px;color:#E3B3AE;font-size:12px;cursor:pointer;
+  }
+  .chaos-icon-toggle svg{width:13px;height:13px;}
+
+  /* manage-messages panel */
+  .chaos-manage{
+    margin-top:26px;width:100%;max-width:460px;
+    background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.1);
+    border-radius:12px;padding:16px;text-align:left;display:none;
+  }
+  .chaos-manage.open{display:block;}
+  .chaos-manage-title{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#E3B3AE;margin-bottom:10px;}
+  .chaos-manage-row{display:flex;gap:8px;margin-bottom:12px;}
+  .chaos-manage-row input{
+    background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#FFF3F1;
+    border-radius:8px;padding:9px 11px;font-size:13px;flex:1;outline:none;
+  }
+  .chaos-manage-add{
+    background:#E7A9A6;color:#2A0C0B;border:none;border-radius:8px;padding:0 14px;font-weight:700;font-size:12.5px;cursor:pointer;
+  }
+  .chaos-custom-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:150px;overflow-y:auto;}
+  .chaos-custom-item{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    background:rgba(255,255,255,0.05);border-radius:7px;padding:8px 10px;font-size:12.5px;color:#F2D9D6;
+  }
+  .chaos-custom-item button{background:none;border:none;color:#C98F89;cursor:pointer;font-size:12px;}
+  .chaos-custom-empty{font-size:12px;color:#9C6D68;padding:6px 2px;}
+
+  @media (prefers-reduced-motion: reduce){
+    .chaos-overlay::before{animation:none;}
+    .chaos-message{animation:none;}
+    .chaos-eyebrow .live-dot{animation:none;}
+  }
+
+  ::-webkit-scrollbar{width:6px;}
+  ::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px;}
+
+  /* focus visibility */
+  button:focus-visible, input:focus-visible, textarea:focus-visible, .rule-check:focus-visible, .state-chip:focus-visible{
+    outline:2px solid var(--amber);outline-offset:2px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .emergency-btn .pulse{animation:none;}
+    *{transition:none !important;}
+  }
+
+  /* ---------- Voice Companion (Phase 3) ---------- */
+  .voice-panel{margin-top:20px;}
+  .patterns-panel{margin-top:20px;}
+  .pattern-row{
+    font-size:13px;line-height:1.55;color:var(--ink);
+    padding:10px 13px;border-radius:9px;
+    background:var(--panel-2);border:1px solid var(--line);border-left:2.5px solid var(--amber-dim);
+    margin-bottom:8px;
+  }
+  .pattern-row:last-child{margin-bottom:0;}
+  .voice-controls-row{display:flex;align-items:center;gap:8px;}
+  .voice-mute-toggle, .voice-clear-btn{padding:6px 11px;font-size:11.5px;}
+
+  .voice-body{display:flex;gap:24px;align-items:stretch;}
+  @media (max-width: 760px){ .voice-body{flex-direction:column;} }
+
+  .voice-mic-col{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:12px;flex-shrink:0;width:190px;
+    border-right:1px solid var(--line);padding-right:24px;
+  }
+  @media (max-width: 760px){ .voice-mic-col{width:100%;border-right:none;border-bottom:1px solid var(--line);padding-right:0;padding-bottom:18px;} }
+
+  .voice-mic-btn{
+    width:74px;height:74px;border-radius:50%;
+    border:1.5px solid var(--line);background:var(--panel-2);color:var(--ink-muted);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    transition:all .2s;position:relative;
+  }
+  .voice-mic-btn svg{width:26px;height:26px;}
+  .voice-mic-btn::after{
+    content:'';position:absolute;inset:-8px;border-radius:50%;
+    border:1.5px solid transparent;transition:all .3s;
+  }
+  .voice-mic-btn:hover{border-color:var(--ink-faint);color:var(--ink);}
+  .voice-mic-btn.listening{border-color:var(--teal);color:var(--teal);background:rgba(79,158,140,0.08);}
+  .voice-mic-btn.listening::after{border-color:rgba(79,158,140,0.35);animation:micPulse 1.6s ease-out infinite;}
+  .voice-mic-btn.thinking{border-color:var(--amber);color:var(--amber);background:rgba(217,164,78,0.08);}
+  .voice-mic-btn.speaking{border-color:var(--amber);color:var(--amber);background:rgba(217,164,78,0.14);}
+  .voice-mic-btn.speaking::after{border-color:rgba(217,164,78,0.4);animation:micPulse 1s ease-out infinite;}
+  @keyframes micPulse{
+    0%{transform:scale(1);opacity:0.9;}
+    100%{transform:scale(1.35);opacity:0;}
+  }
+  .voice-status{font-size:12px;color:var(--ink-faint);text-align:center;min-height:16px;}
+  .voice-unsupported{display:none;font-size:11.5px;color:var(--ink-faint);text-align:center;line-height:1.5;margin-top:2px;}
+  .voice-unsupported.show{display:block;}
+
+  .voice-feed{
+    flex:1;display:flex;flex-direction:column;gap:8px;
+    max-height:260px;overflow-y:auto;padding-right:4px;
+  }
+  .voice-feed-empty{font-size:12.5px;color:var(--ink-faint);line-height:1.6;padding:12px 4px;}
+  .voice-main-col{flex:1;display:flex;flex-direction:column;min-width:0;}
+  .topic-chip-row{display:none;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+  .topic-chip{
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.3px;
+    padding:4px 9px;border-radius:999px;
+    border:1px solid var(--line);background:var(--panel-2);color:var(--ink-muted);
+  }
+  .topic-chip.confirmed{border-color:var(--teal-dim);color:var(--teal);background:rgba(79,158,140,0.08);}
+
+  .personality-row{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 4px;}
+  .personality-chip{
+    padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel-2);
+    font-size:12px;color:var(--ink-muted);cursor:pointer;transition:all .15s;
+  }
+  .personality-chip:hover{border-color:var(--ink-faint);}
+  .personality-chip.selected{background:var(--amber);border-color:var(--amber);color:#241A05;font-weight:600;}
+  .personality-chip.goblin-chip.selected{background:#6FA05A;border-color:#6FA05A;color:#0E1A0A;}
+  .personality-tagline{font-size:11.5px;color:var(--ink-faint);margin-bottom:14px;min-height:14px;}
+
+  .coach-mode-badge{
+    display:inline-flex;align-items:center;gap:6px;
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.4px;text-transform:uppercase;
+    padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink-faint);
+    margin-bottom:10px;
+  }
+  .coach-mode-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--ink-faint);}
+  .coach-mode-badge.connected{color:var(--teal);border-color:var(--teal-dim);}
+  .coach-mode-badge.connected .dot{background:var(--teal);}
+  .coach-mode-badge.offline{color:var(--amber);border-color:var(--amber-dim);}
+  .coach-mode-badge.offline .dot{background:var(--amber);}
+
+  .apikey-manage{margin-bottom:16px;}
+  .apikey-note{font-size:11.5px;color:var(--ink-faint);line-height:1.55;margin-bottom:12px;}
+
+  .voice-turn.goblin{
+    align-self:flex-start;background:rgba(111,160,90,0.12);border:1px solid #3F5C33;color:#D9F2CE;
+    border-bottom-left-radius:3px;
+  }
+  .voice-turn.goblin .voice-turn-label{color:#8FC276;}
+  .voice-turn{
+    max-width:82%;padding:9px 13px;border-radius:11px;font-size:13.5px;line-height:1.45;
+    animation:voiceTurnIn .25s ease;
+  }
+  @keyframes voiceTurnIn{ from{opacity:0;transform:translateY(4px);} to{opacity:1;transform:translateY(0);} }
+  .voice-turn.user{align-self:flex-end;background:var(--panel-2);border:1px solid var(--line);color:var(--ink);border-bottom-right-radius:3px;}
+  .voice-turn.ai{align-self:flex-start;background:rgba(217,164,78,0.09);border:1px solid var(--amber-dim);color:var(--ink);border-bottom-left-radius:3px;}
+  .voice-turn.interim{opacity:0.55;font-style:italic;}
+  .voice-turn-label{font-size:9.5px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);display:block;margin-bottom:3px;}
+
+  @media (prefers-reduced-motion: reduce){
+    .voice-mic-btn::after{animation:none;}
+    .voice-turn{animation:none;}
+  }
+
+  /* ============================================================
+     FOCUS-FIRST LIVE STAGE
+     Philosophy: every pixel on screen during live trading must
+     justify its existence in the next 30 seconds. Everything else
+     is deferred to the bottom Drawer (setup/config) or Review Mode
+     (rich analysis, only reachable after End Session).
+     ============================================================ */
+
+  /* ---------- Chrome that can disappear ---------- */
+  .chrome-row{display:flex;align-items:center;gap:12px;}
+  .focus-toggle-btn{
+    display:flex;align-items:center;gap:7px;
+    padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel-2);
+    color:var(--ink-muted);font-size:11.5px;font-family:'IBM Plex Mono',monospace;letter-spacing:0.5px;
+    cursor:pointer;transition:all .15s;
+  }
+  .focus-toggle-btn:hover{border-color:var(--ink-faint);color:var(--ink);}
+  .focus-toggle-btn.active{background:var(--teal-dim);border-color:var(--teal);color:#D9F2EC;}
+  .focus-toggle-btn svg{width:13px;height:13px;}
+
+  /* ---------- Live Stage (single-screen, no scroll) ---------- */
+  .live-stage{
+    display:flex;flex-direction:column;align-items:center;
+    padding:10px 0 4px;
+  }
+
+  .emotion-badge-wrap{position:relative;margin-bottom:18px;}
+  .emotion-badge{
+    display:flex;align-items:center;gap:8px;
+    padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel-2);
+    font-size:12.5px;color:var(--ink-muted);cursor:pointer;transition:all .15s;
+  }
+  .emotion-badge:hover{border-color:var(--ink-faint);}
+  .emotion-badge .dot{width:8px;height:8px;border-radius:50%;background:var(--amber);flex-shrink:0;}
+  .emotion-badge b{color:var(--ink);font-weight:600;}
+  .emotion-popover{
+    position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;
+    display:none;flex-wrap:wrap;gap:6px;width:280px;justify-content:center;z-index:50;
+    box-shadow:0 12px 32px rgba(0,0,0,0.4);
+  }
+  .emotion-popover.open{display:flex;}
+
+  .hero-card{
+    position:relative;display:flex;flex-direction:column;align-items:center;
+  }
+  .hero-mini-actions{
+    position:absolute;top:6px;right:0;display:flex;flex-direction:column;gap:8px;
+  }
+  .mini-icon-btn{
+    width:34px;height:34px;border-radius:50%;
+    border:1px solid var(--line);background:var(--panel-2);color:var(--ink-muted);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;
+  }
+  .mini-icon-btn:hover{border-color:var(--ink-faint);color:var(--ink);}
+  .mini-icon-btn:disabled{opacity:0.3;cursor:not-allowed;}
+  .mini-icon-btn svg{width:15px;height:15px;}
+  .mini-icon-btn.amber{color:var(--amber);border-color:var(--amber-dim);}
+  .mini-icon-btn.teal{color:var(--teal);border-color:var(--teal-dim);}
+
+  .exec-score-badge{
+    margin-top:14px;display:flex;align-items:center;gap:8px;
+    font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink-faint);
+    padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel-2);
+  }
+  .exec-score-badge b{color:var(--ink);font-size:14px;}
+  .exec-score-badge.good b{color:var(--teal);}
+  .exec-score-badge.mid b{color:var(--amber);}
+  .exec-score-badge.low b{color:var(--red);}
+
+  .rule-chip-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:16px;max-width:520px;}
+  .rule-chip{
+    display:flex;align-items:center;gap:5px;
+    padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel-2);
+    font-size:11px;color:var(--ink-muted);cursor:pointer;transition:all .15s;max-width:180px;
+  }
+  .rule-chip:hover{border-color:var(--ink-faint);}
+  .rule-chip .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+  .rule-chip .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .rule-chip.done .dot{background:var(--teal);}
+  .rule-chip.required-open .dot{background:var(--red);}
+  .rule-chip.open .dot{background:var(--ink-faint);}
+
+  .action-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px;}
+  .action-row .btn{display:flex;align-items:center;gap:7px;}
+  .action-row .btn svg{width:14px;height:14px;flex-shrink:0;}
+  .action-row .btn .lbl{transition:opacity .15s, width .15s;}
+
+  /* ---------- Toasts ---------- */
+  .toast-stack{
+    position:fixed;top:20px;left:50%;transform:translateX(-50%);
+    z-index:10500;display:flex;flex-direction:column;gap:8px;align-items:center;
+    pointer-events:none;
+  }
+  .toast-item{
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:10px 16px;font-size:12.5px;color:var(--ink);
+    box-shadow:0 10px 28px rgba(0,0,0,0.35);
+    opacity:0;transform:translateY(-8px);transition:all .25s ease;
+    display:flex;align-items:center;gap:8px;white-space:nowrap;
+  }
+  .toast-item.show{opacity:1;transform:translateY(0);}
+  .toast-item.win{border-color:var(--teal-dim);}
+  .toast-item.loss{border-color:var(--red-dim);}
+  .toast-item.warn{border-color:var(--amber-dim);}
+
+  /* ---------- Floating AI Companion ---------- */
+  .companion-widget{
+    position:fixed;right:20px;bottom:20px;z-index:9500;
+    display:flex;flex-direction:column;align-items:flex-end;gap:10px;
+  }
+  .companion-pill{
+    display:flex;align-items:center;gap:9px;
+    background:var(--panel);border:1px solid var(--amber-dim);border-radius:999px;
+    padding:10px 16px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,0.4);
+    font-size:13px;color:var(--ink);transition:all .15s;max-width:340px;
+  }
+  .companion-pill:hover{border-color:var(--amber);}
+  .companion-pill .emoji{font-size:16px;flex-shrink:0;}
+  .companion-pill .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .companion-card{
+    display:none;
+    width:320px;max-height:70vh;overflow-y:auto;
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:16px;box-shadow:0 16px 40px rgba(0,0,0,0.45);
+  }
+  .companion-card.open{display:block;}
+  .companion-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .companion-card-head .title{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink-faint);}
+  .companion-msg{font-size:14.5px;line-height:1.5;color:var(--ink);margin-bottom:10px;}
+  .companion-explain{font-size:12.5px;color:var(--ink-muted);line-height:1.55;display:none;margin-bottom:10px;padding-top:8px;border-top:1px solid var(--line);}
+  .companion-explain.open{display:block;}
+  .companion-links{display:flex;gap:14px;margin-bottom:10px;}
+  .companion-link{background:none;border:none;color:var(--amber);font-size:11.5px;cursor:pointer;text-decoration:underline;text-underline-offset:2px;padding:0;}
+  .companion-input-row{display:flex;gap:6px;margin-top:8px;}
+  .companion-input-row input{flex:1;padding:8px 10px;font-size:13px;}
+  .companion-mic-btn{
+    width:36px;height:36px;border-radius:50%;flex-shrink:0;
+    border:1px solid var(--line);background:var(--panel-2);color:var(--ink-muted);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;
+  }
+  .companion-mic-btn.listening{border-color:var(--teal);color:var(--teal);background:rgba(79,158,140,0.1);}
+  .companion-mic-btn svg{width:15px;height:15px;}
+  .companion-history{display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);max-height:180px;overflow-y:auto;}
+  .companion-history.open{display:block;}
+  .companion-history-turn{font-size:12px;line-height:1.45;margin-bottom:7px;color:var(--ink-muted);}
+  .companion-history-turn b{color:var(--ink);}
+
+  /* ---------- Bottom Drawer ---------- */
+  .drawer-handle{
+    position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:9000;
+    background:var(--panel);border:1px solid var(--line);border-bottom:none;
+    border-radius:12px 12px 0 0;padding:8px 22px;cursor:pointer;
+    font-size:11.5px;letter-spacing:0.6px;text-transform:uppercase;color:var(--ink-faint);
+    display:flex;align-items:center;gap:8px;transition:color .15s;
+  }
+  .drawer-handle:hover{color:var(--ink);}
+  .drawer-handle svg{width:12px;height:12px;transition:transform .2s;}
+  .drawer-handle.open svg{transform:rotate(180deg);}
+
+  .drawer-panel{
+    position:fixed;left:0;right:0;bottom:0;z-index:8900;
+    max-height:0;overflow:hidden;
+    background:var(--panel);border-top:1px solid var(--line);
+    transition:max-height .25s ease;
+  }
+  .drawer-panel.open{max-height:62vh;overflow-y:auto;}
+  .drawer-inner{max-width:1180px;margin:0 auto;padding:20px 24px 40px;}
+  .drawer-tabs{display:flex;gap:8px;margin-bottom:16px;border-bottom:1px solid var(--line);padding-bottom:12px;}
+  .drawer-tab-btn{
+    padding:7px 14px;border-radius:8px;border:1px solid transparent;background:none;
+    color:var(--ink-faint);font-size:12.5px;font-weight:600;cursor:pointer;transition:all .15s;
+  }
+  .drawer-tab-btn:hover{color:var(--ink);}
+  .drawer-tab-btn.active{background:var(--panel-2);border-color:var(--line);color:var(--ink);}
+  .drawer-tab-panel{display:none;}
+  .drawer-tab-panel.active{display:block;}
+
+  /* ---------- Focus Mode ---------- */
+  body.focus-mode .chrome-row,
+  body.focus-mode .emotion-badge-wrap,
+  body.focus-mode .rule-chip-row,
+  body.focus-mode .exec-score-badge,
+  body.focus-mode .drawer-handle,
+  body.focus-mode .drawer-panel,
+  body.focus-mode .action-row .btn.secondary-action,
+  body.focus-mode #startBtn{
+    display:none !important;
+  }
+  body.focus-mode .app{padding-top:56px;}
+  body.focus-mode .action-row .lbl{
+    position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;
+  }
+  body.focus-mode .action-row .btn{padding:11px;border-radius:50%;}
+  body.focus-mode .companion-pill{max-width:220px;}
+  body.focus-mode .focus-exit-hint{display:flex;}
+  .focus-exit-hint{
+    display:none;position:fixed;top:14px;left:14px;z-index:9600;
+    align-items:center;gap:8px;padding:7px 13px;border-radius:999px;
+    background:var(--panel);border:1px solid var(--line);color:var(--ink-faint);
+    font-size:11.5px;cursor:pointer;transition:color .15s;
+  }
+  .focus-exit-hint:hover{color:var(--ink);}
+  .focus-exit-hint svg{width:12px;height:12px;}
+
+  @media (prefers-reduced-motion: reduce){
+    .toast-item{transition:none;}
+    .drawer-panel{transition:none;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar chrome-row" style="justify-content:space-between;border-bottom:1px solid var(--line);">
+    <div class="brand">
+      <div class="brand-mark">TC</div>
+      <div class="brand-text">
+        <div class="name">Trading Companion</div>
+        <div class="tag">Discipline Console</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="date-pill mono" id="dateDisplay">—</div>
+      <div class="status-pill" id="statusPill">
+        <div class="status-dot"></div>
+        <span id="statusLabel">Idle</span>
+      </div>
+      <button class="focus-toggle-btn" id="focusToggleBtn" title="Hide everything except what matters right now">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 5v2M12 17v2M5 12h2M17 12h2"/></svg>
+        <span id="focusToggleLabel">Focus Mode</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Always visible even in Focus Mode: a quiet way back out -->
+  <div class="focus-exit-hint" id="focusExitHint">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18L18 6M6 6l12 12"/></svg>
+    Exit Focus Mode
+  </div>
+
+  <!-- LIVE STAGE — everything the trader needs in the next 30 seconds,
+       and nothing else. No scrolling required. -->
+  <div class="live-stage" id="liveStage">
+
+    <div class="emotion-badge-wrap chrome-row">
+      <div class="emotion-badge" id="emotionBadge">
+        <div class="dot"></div>
+        <span>Feeling: <b id="emotionBadgeLabel">Not set</b></span>
+      </div>
+      <div class="emotion-popover" id="emotionPopover"></div>
+    </div>
+
+    <div class="hero-card">
+      <div class="hero-mini-actions chrome-row">
+        <button class="mini-icon-btn amber" id="pauseBtn" disabled title="Pause">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5v14M15 5v14"/></svg>
+        </button>
+      </div>
+      <div class="gauge-stack">
+        <svg class="gauge-svg" viewBox="0 0 230 230">
+          <circle cx="115" cy="115" r="100" fill="none" stroke="#242832" stroke-width="10"/>
+          <g id="gaugeSegments" transform="rotate(-90 115 115)"></g>
+        </svg>
+        <div class="gauge-center">
+          <div class="timer-readout mono" id="timerReadout">00:00:00</div>
+          <div class="timer-label">Session Time</div>
+          <div class="trade-readout mono">Trades <b id="tradeCountLabel">0</b> / <span id="maxTradesLabel">3</span></div>
+          <div class="pnl-readout mono" id="pnlReadout">P&amp;L —</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="exec-score-badge chrome-row" id="execScoreBadge" title="Required rules followed + checklist honesty on logged trades">
+      <span>Execution Score</span>
+      <b id="execScoreValue">—</b>
+    </div>
+
+    <div class="rule-chip-row chrome-row" id="ruleChipRow"></div>
+
+    <div class="action-row">
+      <button class="btn primary" id="startBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-14 9V3z"/></svg>
+        <span class="lbl">Start Session</span>
+      </button>
+      <button class="btn primary" id="openTradeBtn" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        <span class="lbl">Log Trade</span>
+      </button>
+      <button class="btn secondary-action" id="drawerHandleActionBtn" title="Trade details, rules, settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <span class="lbl">Details</span>
+      </button>
+      <button class="btn" id="endBtn" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+        <span class="lbl">End Session</span>
+      </button>
+    </div>
+
+  </div>
+
+  </div>
+
+  <!-- Bottom Drawer — Trade Details / Rules & Settings / Conversation.
+       Collapsed by default; entirely hidden in Focus Mode. Journal,
+       Analytics, Statistics, and Historical Performance deliberately
+       do NOT live here — those only exist in Review Mode, after the
+       session has ended, per the focus-first philosophy. -->
+  <div class="drawer-handle" id="drawerHandle">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>
+    <span>Trade Details, Rules &amp; Conversation</span>
+  </div>
+  <div class="drawer-panel" id="drawerPanel">
+    <div class="drawer-inner">
+      <div class="drawer-tabs">
+        <button class="drawer-tab-btn active" data-tab="tradeDetails">Trade Details</button>
+        <button class="drawer-tab-btn" data-tab="rulesSettings">Rules &amp; Settings</button>
+        <button class="drawer-tab-btn" data-tab="conversation">AI Conversation History</button>
+      </div>
+
+      <div class="drawer-tab-panel active" id="drawerTab-tradeDetails">
+        <div id="drawerTradeList"></div>
+      </div>
+
+      <div class="drawer-tab-panel" id="drawerTab-rulesSettings">
+        <div class="panel-title" style="margin-bottom:10px;">Trading Rules</div>
+        <ul class="rule-list" id="ruleList"></ul>
+        <div id="ruleEmpty" class="empty-hint">No rules yet. Write down what disciplined execution looks like for you.</div>
+        <div class="add-rule-row">
+          <input type="text" id="newRuleInput" placeholder="e.g. Wait for market structure shift" maxlength="140" />
+          <button class="btn primary" id="addRuleBtn">Add</button>
+        </div>
+
+        <div class="panel-title" style="margin:22px 0 10px;">Session Settings</div>
+        <div class="max-trades-row">
+          <span>Max trades allowed</span>
+          <input type="text" inputmode="numeric" id="maxTradesInput" value="3" />
+        </div>
+        <div class="max-trades-row">
+          <span>Risk per trade ($)</span>
+          <input type="text" inputmode="decimal" id="riskPerTradeInput" placeholder="e.g. 200" />
+        </div>
+        <div class="notes-area">
+          <label>Session Notes</label>
+          <textarea id="notesInput" placeholder="What are you seeing? What's the plan?"></textarea>
+        </div>
+        <div class="field-block">
+          <label>Daily Objective</label>
+          <input type="text" id="objectiveInput" placeholder="One sentence. What does a good session look like today?" maxlength="140" />
+        </div>
+        <div class="affirmation-card">
+          <div class="affirmation-mark">"</div>
+          <div class="affirmation-text" id="affirmationText">Follow your plan. Capital preservation is success.</div>
+        </div>
+      </div>
+
+      <div class="drawer-tab-panel" id="drawerTab-conversation">
+        <div id="companionHistoryDrawer"></div>
+      </div>
+    </div>
+  </div>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<!-- Floating AI Companion — collapsed pill by default, expands on click.
+     Voice-first: short spoken prompts fade back to "Listening..." after
+     a few seconds rather than permanently holding screen space. -->
+<div class="companion-widget">
+  <div class="companion-card" id="companionCard">
+    <div class="companion-card-head">
+      <span class="title">AI Companion</span>
+      <button class="icon-btn" id="companionCloseBtn" title="Collapse">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="companion-msg" id="companionMsg">Listening...</div>
+    <div class="companion-explain" id="companionExplainBody"></div>
+    <div class="companion-links">
+      <button class="companion-link" id="companionExplainBtn" style="display:none;">Explain</button>
+      <button class="companion-link" id="companionHistoryToggleBtn">History</button>
+    </div>
+    <div class="companion-history" id="companionHistoryList"></div>
+    <div class="companion-input-row">
+      <button class="companion-mic-btn" id="companionMicBtn" title="Talk to your companion">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2a3 3 0 00-3 3v6a3 3 0 006 0V5a3 3 0 00-3-3z"/><path d="M19 10v1a7 7 0 01-14 0v-1M12 18v3M9 21h6"/></svg>
+      </button>
+      <input type="text" id="companionTextInput" placeholder="Or type here..." />
+    </div>
+  </div>
+  <div class="companion-pill" id="companionPill">
+    <span class="emoji">💬</span>
+    <span class="txt" id="companionPillTxt">Listening...</span>
+  </div>
+</div>
+
+<div class="emergency-dock">
+  <button class="emergency-btn" id="emergencyBtn">
+    <span class="pulse"></span>
+    I'm About to Break My Rules
+  </button>
+</div>
+
+<div class="chaos-overlay" id="chaosOverlay" role="dialog" aria-modal="true" aria-label="Rule-break intervention">
+  <div class="chaos-inner">
+    <div class="chaos-eyebrow"><span class="live-dot"></span> INTERVENTION IN PROGRESS</div>
+    <div class="chaos-message" id="chaosMessage">STOP.</div>
+    <div class="chaos-sub" id="chaosSub">This is not your setup. Go drink water. Come back in five minutes.</div>
+
+    <div class="chaos-countdown-wrap">
+      <div class="chaos-countdown mono" id="chaosCountdown">05:00</div>
+      <div class="chaos-countdown-label">Mandatory pause</div>
+    </div>
+
+    <div class="chaos-actions">
+      <button class="chaos-return-btn" id="chaosReturnBtn">I'm calmer now — return to session</button>
+      <div class="chaos-utility-row">
+        <button class="chaos-link" id="chaosLeaveEarly">Leave anyway</button>
+        <button class="chaos-icon-toggle" id="chaosSoundToggle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path id="chaosSoundWave" d="M19 9a5 5 0 010 6"/></svg>
+          <span id="chaosSoundLabel">Sound on</span>
+        </button>
+        <button class="chaos-link" id="chaosManageToggle">Manage messages</button>
+      </div>
+    </div>
+
+    <div class="chaos-manage" id="chaosManage">
+      <div class="chaos-manage-title">Your own interruption messages</div>
+      <div class="chaos-manage-row">
+        <input type="text" id="chaosCustomInput" placeholder="e.g. Remember the funeral you almost had in March" maxlength="120" />
+        <button class="chaos-manage-add" id="chaosCustomAdd">Add</button>
+      </div>
+      <ul class="chaos-custom-list" id="chaosCustomList"></ul>
+      <div class="chaos-custom-empty" id="chaosCustomEmpty">No custom messages yet — add one above and it'll join the rotation.</div>
+    </div>
+  </div>
+</div>
+
+<!-- Trade Entry Modal -->
+<div class="modal-overlay" id="tradeEntryModal" role="dialog" aria-modal="true" aria-label="Log trade entry">
+  <div class="modal-card">
+    <div class="modal-title">Log Trade Entry</div>
+    <div class="modal-sub">Capture the moment you enter — this becomes part of today's wheel and today's journal.</div>
+    <div class="modal-field">
+      <label>Emotion Before Trade</label>
+      <div class="result-picker" id="entryEmotionPicker"></div>
+    </div>
+    <div class="modal-field">
+      <div class="checklist-toggle-row">
+        <label style="margin-bottom:0;flex:1;">Every checklist item satisfied?</label>
+        <div class="yn-toggle" id="entryChecklistToggle">
+          <button type="button" class="yn-btn" data-val="yes">Yes</button>
+          <button type="button" class="yn-btn" data-val="no">No</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-field">
+      <label>Notes (optional)</label>
+      <textarea id="entryNotesInput" placeholder="What's the setup? What are you seeing?"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="entryCancelBtn">Cancel</button>
+      <button class="btn primary" id="entryConfirmBtn">Confirm Entry</button>
+    </div>
+  </div>
+</div>
+
+<!-- Trade Exit Modal -->
+<div class="modal-overlay" id="tradeExitModal" role="dialog" aria-modal="true" aria-label="Log trade exit">
+  <div class="modal-card">
+    <div class="modal-title">Log Trade Exit</div>
+    <div class="modal-sub">Close out the open trade — this permanently colors its wheel segment.</div>
+    <div class="modal-field">
+      <label>Result</label>
+      <div class="result-picker" id="exitResultPicker">
+        <div class="result-chip" data-val="win"><span class="dot" style="background:var(--teal);"></span>Win</div>
+        <div class="result-chip" data-val="loss"><span class="dot" style="background:var(--red);"></span>Loss</div>
+        <div class="result-chip" data-val="breakeven"><span class="dot" style="background:#9AA0AE;"></span>Breakeven</div>
+        <div class="result-chip" data-val="scratch"><span class="dot" style="background:#4E7FBF;"></span>Scratched</div>
+      </div>
+    </div>
+    <div class="modal-row2">
+      <div class="modal-field">
+        <label>R Multiple</label>
+        <input type="text" inputmode="decimal" id="exitRInput" placeholder="e.g. 1.5 or -1" />
+      </div>
+      <div class="modal-field">
+        <label>P&amp;L ($)</label>
+        <input type="text" inputmode="decimal" id="exitPnlInput" placeholder="e.g. 240 or -180" />
+      </div>
+    </div>
+    <div class="modal-field">
+      <label>Emotion After Trade</label>
+      <div class="result-picker" id="exitEmotionPicker"></div>
+    </div>
+    <div class="modal-field">
+      <label>Screenshot (optional)</label>
+      <input type="file" accept="image/*" id="exitScreenshotInput" class="file-input-btn" />
+      <img id="exitScreenshotPreview" class="screenshot-preview" style="display:none;" />
+    </div>
+    <div class="modal-field">
+      <label>Notes</label>
+      <textarea id="exitNotesInput" placeholder="How did it play out?"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="exitCancelBtn">Cancel</button>
+      <button class="btn primary" id="exitConfirmBtn">Confirm Exit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Trade Detail Modal (read/edit-notes view when clicking a wheel segment) -->
+<div class="modal-overlay" id="tradeDetailModal" role="dialog" aria-modal="true" aria-label="Trade detail">
+  <div class="modal-card">
+    <div class="modal-title" id="detailTitle">Trade #1</div>
+    <div id="detailBody"></div>
+    <div class="modal-field" style="margin-top:14px;">
+      <label>Notes</label>
+      <textarea id="detailNotesInput"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="detailCloseBtn">Close</button>
+      <button class="btn primary" id="detailSaveBtn">Save Notes</button>
+    </div>
+  </div>
+</div>
+
+<!-- End Session Confirmation Modal -->
+<div class="modal-overlay" id="endConfirmModal" role="dialog" aria-modal="true" aria-label="End trading session confirmation">
+  <div class="modal-card">
+    <div class="modal-title">End Trading Session?</div>
+    <div class="modal-sub">Once today's session ends:</div>
+    <ul class="end-confirm-list">
+      <li>Trading mode will be locked.</li>
+      <li>You cannot reopen today's session.</li>
+      <li>This action cannot be undone.</li>
+    </ul>
+    <div class="end-confirm-final">This is final — there is no reset button, and no way back in today.</div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="endCancelBtn">Cancel</button>
+      <button class="btn amber" id="endConfirmBtn">End Session</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reflection Mode / Lockout screen (shown instead of the whole app while locked) -->
+<div class="reflection-wrap" id="reflectionScreen" style="display:none;">
+  <div class="reflection-eyebrow">Session Ended</div>
+  <div class="reflection-headline">Today's session has ended.</div>
+  <div class="reflection-sub">You committed to stopping. Your next session becomes available in:</div>
+
+  <div class="lock-countdown mono" id="lockCountdown">00:00:00</div>
+  <div class="lock-countdown-label">Until your next session unlocks</div>
+
+  <div class="ending-message-card" id="endingMessageCard"></div>
+  <div class="reentry-toast" id="reentryToast" style="display:none;"></div>
+
+  <div class="reflection-grid">
+    <div class="reflection-card">
+      <h4>Today's Statistics</h4>
+      <div class="body" id="reflectionStats"></div>
+    </div>
+    <div class="reflection-card">
+      <h4>AI Coaching Summary</h4>
+      <div class="body" id="reflectionSummary"></div>
+    </div>
+    <div class="reflection-card">
+      <h4>Session Journal</h4>
+      <div class="body" id="reflectionJournalList"></div>
+    </div>
+    <div class="reflection-card">
+      <h4>Long-Term Patterns</h4>
+      <div class="body" id="reflectionPatterns"></div>
+    </div>
+    <div class="reflection-card">
+      <h4>Execution Analysis</h4>
+      <div class="body" id="reflectionExecAnalysis"></div>
+    </div>
+    <div class="reflection-card">
+      <h4>Emotional Timeline</h4>
+      <div class="body" id="reflectionEmotionalTimeline"></div>
+    </div>
+    <div class="reflection-card">
+      <h4>Add Reflection Notes</h4>
+      <textarea class="reflection-textarea" id="reflectionNotesInput" placeholder="Anything else worth remembering about today?"></textarea>
+    </div>
+    <div class="reflection-card">
+      <h4>Long-Term Goals</h4>
+      <textarea class="reflection-textarea" id="longTermGoalsInput" placeholder="What are you building toward over months, not minutes?"></textarea>
+    </div>
+  </div>
+
+  <div class="lock-settings-row">
+    <span style="font-size:12px;color:var(--ink-faint);">Lock duration for future sessions:</span>
+    <select id="lockDurationSelect"></select>
+    <input type="text" id="lockCustomInput" inputmode="numeric" placeholder="minutes" style="width:80px;display:none;" />
+  </div>
+</div>
+
+<script>
+(function(){
+  const S = window.storage;
+  const todayStr = () => new Date().toISOString().slice(0,10);
+
+  // ============================================================
+  // STATE
+  // ============================================================
+  let rules = [];               // {id, text, required, done, order}
+
+  // Discipline Wheel data model: each completed/open trade is a full
+  // journal entry, not just a tally mark. `trades[i]` shape:
+  //   { id, entryTs (elapsedMs at open), exitTs (elapsedMs at close|null),
+  //     status: 'open'|'closed', result: 'win'|'loss'|'breakeven'|'scratch'|null,
+  //     rMultiple: number|null, pnlAmount: number|null,
+  //     emotionBefore, emotionAfter, checklistSatisfied: bool,
+  //     screenshot: dataURL|null, notes: string }
+  let session = {
+    date: todayStr(),
+    status: 'idle',             // idle | running | paused | ended
+    startTs: null,
+    elapsedMs: 0,
+    trades: [],
+    maxTrades: 3,
+    riskPerTrade: null,
+    notes: '',
+    emotionalState: null,
+    objective: '',
+    endedAt: null,               // wall-clock ms when End Session was confirmed
+    endingMessage: null,         // the rotating "deliberate ending" message shown
+    journal: null,               // generated on End Session: {summary, stats}
+    // long-term memory bookkeeping for *this* session, archived into
+    // session-history once the session ends or the day rolls over.
+    archived: false,
+    emotionalStateLog: [],      // [{ state, minuteOfDay }]
+    moodHits: { fomo: 0, revenge: 0 }
+  };
+
+  // Reflection-mode-only persisted content (survives independent of
+  // today's session so it's still there across lock periods).
+  let reflectionNotes = '';
+  let longTermGoals = '';
+
+  // Lock settings: how long the six-hour (default) lockout runs after
+  // End Session. Persisted separately from the lock state itself so the
+  // *preference* survives even while unlocked.
+  let lockSettings = { durationMinutes: 360 }; // 360 = 6 hours, the recommended default
+  const LOCK_DURATION_OPTIONS = [
+    { id:'none', label:'No lock (not recommended)', minutes: 0 },
+    { id:'30m',  label:'30 minutes', minutes: 30 },
+    { id:'1h',   label:'1 hour', minutes: 60 },
+    { id:'2h',   label:'2 hours', minutes: 120 },
+    { id:'4h',   label:'4 hours', minutes: 240 },
+    { id:'6h',   label:'6 hours (recommended)', minutes: 360 },
+    { id:'nextday', label:'Until next calendar day', minutes: -1 },
+    { id:'custom', label:'Custom duration', minutes: -2 }
+  ];
+  let lockCustomMinutes = 360;
+
+  // The lock itself: a single persisted end-timestamp. This is the only
+  // thing that has to survive refresh/restart/reboot for the six-hour
+  // rule to actually mean something.
+  let appLock = { lockUntil: 0 };
+
+  function tradeCountOf(s){ return (s && s.trades) ? s.trades.length : 0; }
+  function openTradeOf(s){ return (s && s.trades) ? s.trades.find(t => t.status === 'open') : null; }
+
+  const EMOTIONS = ['Calm','Focused','Anxious','Excited','Frustrated','Impatient'];
+  const AFFIRMATIONS = [
+    "Follow your plan. Capital preservation is success.",
+    "You don't need to be in a trade to be doing your job well.",
+    "Boring execution is the goal, not adrenaline.",
+    "The market will still be here tomorrow. Your capital might not be, if you rush.",
+    "A missed trade costs nothing. A broken rule costs trust in yourself.",
+    "Patience is a position too.",
+    "Discipline today is the edge tomorrow.",
+    "Your only job is to follow the process you already trust.",
+    "Not trading is a valid trade.",
+    "Consistency compounds. Impulse doesn't.",
+    "Slow is smooth. Smooth is fast.",
+    "You are not your last trade."
+  ];
+
+  // Deliberate-ending messages (spec #8) — shown once, immediately after
+  // a confirmed End Session, framed like finishing a workout rather than
+  // "the app turned off."
+  const ENDING_MESSAGES = [
+    "Nice work. You honored today's commitment.",
+    "Protecting your discipline is just as important as protecting your capital.",
+    "The next opportunity will still be there tomorrow.",
+    "This is where consistency is built.",
+    "You showed up, followed the plan, and called it. That's the job.",
+    "Discipline isn't a one-time decision. It's this, repeated.",
+    "You didn't need one more trade today. You needed this ending.",
+    "Closing on your own terms is a skill most traders never build."
+  ];
+
+  // Psychological re-entry prevention (spec #9) — shown whenever the
+  // trader tries to re-open trading during the lockout, instead of a
+  // flat refusal.
+  const REENTRY_MESSAGES = [
+    "You already made today's decision.",
+    "Respect the commitment you made a few minutes ago.",
+    "Ending the session was part of your trading plan.",
+    "Your future self will thank you for keeping this promise.",
+    "The market will create thousands more opportunities. Your discipline is harder to replace.",
+    "This urge is not a signal. It's just an urge. Let it pass.",
+    "Nothing about the setup changed. Something about your patience did.",
+    "You closed this chapter today already. Let it stay closed."
+  ];
+
+  function dayIndex(len){
+    const d = new Date();
+    const start = new Date(d.getFullYear(),0,0);
+    const diff = d - start;
+    const oneDay = 1000*60*60*24;
+    return Math.floor(diff/oneDay) % len;
+  }
+
+  let timerInterval = null;
+  let lockCountdownInterval = null;
+
+  // ============================================================
+  // STORAGE — persistence layer
+  // ============================================================
+  // The lock is the one piece of state that must be tamper-resistant
+  // against "just clear local component state." It's stored under its
+  // own key, as a single absolute timestamp, so refreshing, restarting,
+  // rebooting, or reopening the tab all read the same fixed deadline.
+  async function loadLock(){
+    try{
+      const r = await S.get('app-lock', false);
+      if(r){
+        const parsed = JSON.parse(r.value);
+        appLock.lockUntil = parsed.lockUntil || 0;
+      }
+    }catch(e){ appLock.lockUntil = 0; }
+  }
+  async function saveLock(){
+    try{ await S.set('app-lock', JSON.stringify(appLock), false); }catch(e){}
+  }
+  function isLocked(){
+    return appLock.lockUntil && Date.now() < appLock.lockUntil;
+  }
+
+  async function loadLockSettings(){
+    try{
+      const r = await S.get('lock-settings', false);
+      if(r){
+        const parsed = JSON.parse(r.value);
+        lockSettings = Object.assign(lockSettings, parsed);
+        if(typeof parsed.customMinutes === 'number') lockCustomMinutes = parsed.customMinutes;
+      }
+    }catch(e){ /* defaults stand */ }
+  }
+  async function saveLockSettings(){
+    try{ await S.set('lock-settings', JSON.stringify(Object.assign({}, lockSettings, { customMinutes: lockCustomMinutes })), false); }catch(e){}
+  }
+
+  function computeLockDurationMs(){
+    const opt = LOCK_DURATION_OPTIONS.find(o => o.minutes === lockSettings.durationMinutes) ||
+                LOCK_DURATION_OPTIONS.find(o => o.id === '6h');
+    if(opt && opt.id === 'nextday'){
+      const now = new Date();
+      const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+      return next.getTime() - Date.now();
+    }
+    if(opt && opt.id === 'custom'){
+      return Math.max(0, lockCustomMinutes) * 60 * 1000;
+    }
+    if(opt && opt.minutes === 0) return 0; // "No lock"
+    return (lockSettings.durationMinutes || 360) * 60 * 1000;
+  }
+
+  async function loadReflectionData(){
+    try{
+      const r = await S.get('reflection-notes', false);
+      reflectionNotes = r ? r.value : '';
+    }catch(e){ reflectionNotes = ''; }
+    try{
+      const g = await S.get('long-term-goals', false);
+      longTermGoals = g ? g.value : '';
+    }catch(e){ longTermGoals = ''; }
+  }
+  async function saveReflectionNotes(){
+    try{ await S.set('reflection-notes', reflectionNotes, false); }catch(e){}
+  }
+  async function saveLongTermGoals(){
+    try{ await S.set('long-term-goals', longTermGoals, false); }catch(e){}
+  }
+
+  async function loadAll(){
+    try{
+      const r = await S.get('rules', false);
+      rules = r ? JSON.parse(r.value) : [];
+    }catch(e){ rules = []; }
+
+    try{
+      const s = await S.get('session-state', false);
+      if(s){
+        const parsed = JSON.parse(s.value);
+        if(parsed.date === todayStr() && parsed.status !== 'ended'){
+          session = Object.assign(session, parsed);
+          session.trades = parsed.trades || [];
+        } else if(parsed.date === todayStr() && parsed.status === 'ended'){
+          // Same-day ended session: keep it exactly as-is so a refresh
+          // during the lockout still shows the correct journal/summary.
+          session = Object.assign(session, parsed);
+          session.trades = parsed.trades || [];
+        } else {
+          // New day and nothing carried over from an ended session:
+          // archive yesterday's session if it had activity and wasn't
+          // already archived, then start a fresh idle session. Rule
+          // checkboxes uncheck — "done" reflects this session's
+          // checklist, not a permanent record.
+          if(!parsed.archived && sessionHasActivity(parsed)){
+            await archiveSessionSnapshot(parsed, rules);
+          }
+          session.maxTrades = parsed.maxTrades || 3;
+          session.riskPerTrade = parsed.riskPerTrade || null;
+          if(rules.length){
+            rules.forEach(r => { r.done = false; });
+            saveRules();
+          }
+        }
+      }
+    }catch(e){ /* first run */ }
+
+    await loadSessionHistory();
+    await loadLock();
+    await loadLockSettings();
+    await loadReflectionData();
+  }
+
+  async function saveRules(){
+    try{ await S.set('rules', JSON.stringify(rules), false); }catch(e){}
+  }
+
+  let sessionSaveTimeout = null;
+  function saveSessionDebounced(){
+    clearTimeout(sessionSaveTimeout);
+    sessionSaveTimeout = setTimeout(async ()=>{
+      try{ await S.set('session-state', JSON.stringify(session), false); }catch(e){}
+    }, 300);
+  }
+  async function saveSessionNow(){
+    try{ await S.set('session-state', JSON.stringify(session), false); }catch(e){}
+  }
+
+  // ---------- Long-Term Memory ----------
+  let sessionHistory = []; // archived past sessions, most recent last
+
+  function sessionHasActivity(s){
+    return (tradeCountOf(s) > 0) ||
+      (s.notes && s.notes.trim().length > 0) ||
+      (s.objective && s.objective.trim().length > 0) ||
+      (s.emotionalStateLog && s.emotionalStateLog.length > 0);
+  }
+
+  function buildSessionSnapshot(s, rulesAtArchiveTime){
+    const requiredRules = (rulesAtArchiveTime || []).filter(r => r.required);
+    const trades = s.trades || [];
+    const wins = trades.filter(t => t.result === 'win').length;
+    const losses = trades.filter(t => t.result === 'loss').length;
+    const netPnl = trades.reduce((sum,t)=> sum + (typeof t.pnlAmount === 'number' ? t.pnlAmount : 0), 0);
+    return {
+      date: s.date,
+      tradeCount: trades.length,
+      wins, losses,
+      netPnl,
+      maxTrades: s.maxTrades || 3,
+      objective: s.objective || '',
+      emotionalStateLog: s.emotionalStateLog || [],
+      moodHits: s.moodHits || { fomo:0, revenge:0 },
+      tradeTimestamps: trades.map(t => t.entryTs),
+      requiredRulesTotal: requiredRules.length,
+      requiredRulesDone: requiredRules.filter(r => r.done).length,
+      journal: s.journal || null
+    };
+  }
+
+  async function loadSessionHistory(){
+    try{
+      const h = await S.get('session-history', false);
+      sessionHistory = h ? JSON.parse(h.value) : [];
+    }catch(e){ sessionHistory = []; }
+  }
+
+  async function archiveSessionSnapshot(s, rulesAtArchiveTime){
+    const snapshot = buildSessionSnapshot(s, rulesAtArchiveTime);
+    await loadSessionHistory();
+    sessionHistory.push(snapshot);
+    if(sessionHistory.length > 60) sessionHistory = sessionHistory.slice(-60);
+    try{ await S.set('session-history', JSON.stringify(sessionHistory), false); }catch(e){}
+  }
+
+  function nowMinuteOfDay(){
+    const d = new Date();
+    return d.getHours()*60 + d.getMinutes();
+  }
+  function minutesToClock(mins){
+    const h = Math.floor(mins/60), m = mins%60;
+    const period = h < 12 ? 'am' : 'pm';
+    const h12 = ((h % 12) === 0) ? 12 : (h % 12);
+    return `${h12}:${String(m).padStart(2,'0')}${period}`;
+  }
+
+  function computeLongTermPatterns(){
+    const patterns = [];
+    if(sessionHistory.length === 0) return patterns;
+    const recent = sessionHistory.slice(-20);
+
+    ['fomo','revenge'].forEach(mood=>{
+      let streak = 0;
+      for(let i = recent.length - 1; i >= 0; i--){
+        if((recent[i].moodHits && recent[i].moodHits[mood] > 0)){ streak++; } else { break; }
+      }
+      if(streak >= 3){
+        const label = mood === 'fomo' ? 'FOMO' : 'revenge-trade language';
+        patterns.push({ id:'mood-'+mood, text:`You've brought up ${label} in ${streak} consecutive sessions.` });
+      }
+    });
+
+    const NEGATIVE_STATES = ['Anxious','Frustrated','Impatient'];
+    const buckets = {};
+    recent.forEach(s=>{
+      (s.emotionalStateLog||[]).forEach(entry=>{
+        if(NEGATIVE_STATES.indexOf(entry.state) === -1) return;
+        const bucketIdx = Math.floor(entry.minuteOfDay/30);
+        buckets[bucketIdx] = buckets[bucketIdx] || {};
+        buckets[bucketIdx][entry.state] = buckets[bucketIdx][entry.state] || new Set();
+        buckets[bucketIdx][entry.state].add(s.date);
+      });
+    });
+    let bestBucket = null, bestState = null, bestCount = 0;
+    Object.keys(buckets).forEach(bucketIdx=>{
+      Object.keys(buckets[bucketIdx]).forEach(state=>{
+        const count = buckets[bucketIdx][state].size;
+        if(count > bestCount){ bestCount = count; bestBucket = parseInt(bucketIdx,10); bestState = state; }
+      });
+    });
+    if(bestCount >= 3){
+      const clockTime = minutesToClock(bestBucket*30);
+      patterns.push({ id:'time-mood', text:`You tend to feel ${bestState.toLowerCase()} around ${clockTime}.` });
+    }
+
+    const gaps = [];
+    recent.forEach(s=>{
+      if(s.tradeTimestamps && s.tradeTimestamps.length >= 2){
+        gaps.push(s.tradeTimestamps[1] - s.tradeTimestamps[0]);
+      }
+    });
+    if(gaps.length >= 3){
+      const avgGapMs = gaps.reduce((a,b)=>a+b,0) / gaps.length;
+      if(avgGapMs < 6*60*1000){
+        const avgMin = Math.max(1, Math.round(avgGapMs/60000));
+        patterns.push({ id:'quick-second-trade', text:`Across your last few sessions, your second trade tends to follow your first within about ${avgMin} minute${avgMin===1?'':'s'}.` });
+      }
+    }
+
+    const withRequired = recent.filter(s => s.requiredRulesTotal > 0);
+    if(withRequired.length >= 3){
+      const missedCount = withRequired.filter(s => s.requiredRulesDone < s.requiredRulesTotal).length;
+      if(missedCount / withRequired.length >= 0.6){
+        patterns.push({ id:'rules-followthrough', text:`You've left at least one required rule unchecked in most of your last ${withRequired.length} sessions.` });
+      }
+    }
+
+    const withWinLoss = recent.filter(s => (s.wins||0) + (s.losses||0) > 0);
+    if(withWinLoss.length >= 3){
+      const totalWins = withWinLoss.reduce((a,s)=>a+(s.wins||0),0);
+      const totalTrades = withWinLoss.reduce((a,s)=>a+(s.wins||0)+(s.losses||0),0);
+      if(totalTrades > 0){
+        const winRate = Math.round((totalWins/totalTrades)*100);
+        patterns.push({ id:'win-rate', text:`Your win rate across the last ${withWinLoss.length} sessions with decided trades is about ${winRate}%.` });
+      }
+    }
+
+    return patterns;
+  }
+
+  function buildLongTermPatternSummary(){
+    const patterns = computeLongTermPatterns();
+    if(patterns.length === 0) return '';
+    return "A longer-term pattern worth being aware of (mention it only if truly relevant, don't force it): " + patterns[0].text;
+  }
+
+  function renderPatterns(){
+    const panel = document.getElementById('patternsBody');
+    if(!panel) return;
+    const patterns = computeLongTermPatterns();
+    panel.innerHTML = '';
+    if(patterns.length === 0){
+      const empty = document.createElement('div');
+      empty.className = 'empty-hint';
+      empty.textContent = 'Patterns will start showing up here after a few sessions — the coach needs history to notice a habit, not just a moment.';
+      panel.appendChild(empty);
+      return;
+    }
+    patterns.forEach(p=>{
+      const row = document.createElement('div');
+      row.className = 'pattern-row';
+      row.textContent = p.text;
+      panel.appendChild(row);
+    });
+  }
+
+  // ============================================================
+  // RESULT / EMOTION VISUAL CONFIG
+  // ============================================================
+  const RESULT_COLORS = {
+    win: '#4F9E8C', loss: '#C4453F', breakeven: '#9AA0AE', scratch: '#4E7FBF',
+    open: 'var(--amber)', empty: '#242832'
+  };
+  const RESULT_LABELS = { win:'Win', loss:'Loss', breakeven:'Breakeven', scratch:'Scratched' };
+
+  function resultColor(trade){
+    if(!trade) return RESULT_COLORS.empty;
+    if(trade.status === 'open') return '#D9A44E';
+    return RESULT_COLORS[trade.result] || RESULT_COLORS.empty;
+  }
+
+  // ============================================================
+  // RENDERING — core
+  // ============================================================
+  function fmtTime(ms){
+    const totalSec = Math.floor(ms/1000);
+    const h = String(Math.floor(totalSec/3600)).padStart(2,'0');
+    const m = String(Math.floor((totalSec%3600)/60)).padStart(2,'0');
+    const s = String(totalSec%60).padStart(2,'0');
+    return `${h}:${m}:${s}`;
+  }
+
+  function currentElapsedMs(){
+    if(session.status === 'running' && session.startTs){
+      return session.elapsedMs + (Date.now() - session.startTs);
+    }
+    return session.elapsedMs;
+  }
+
+  function renderTimer(){
+    document.getElementById('timerReadout').textContent = fmtTime(currentElapsedMs());
+  }
+
+  // The Discipline Wheel: one arc segment per trade slot, permanently
+  // colored by outcome once a trade closes. Rebuilt every render call —
+  // same disposable-DOM pattern already used for the rules list.
+  function renderGauge(){
+    const trades = session.trades || [];
+    const totalSlots = Math.max(1, session.maxTrades, trades.length);
+    const g = document.getElementById('gaugeSegments');
+    g.innerHTML = '';
+
+    const R = 100, CX = 115, CY = 115;
+    const C = 2 * Math.PI * R; // ~628.318
+    const gapDeg = totalSlots > 1 ? 3 : 0; // small visual gap between segments
+    const segAngle = 360 / totalSlots;
+
+    for(let i=0;i<totalSlots;i++){
+      const trade = trades[i] || null;
+      const color = resultColor(trade);
+      const segLenDeg = segAngle - gapDeg;
+      const segLen = (segLenDeg/360) * C;
+      const offset = -(i * segAngle / 360) * C;
+
+      const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      circle.setAttribute('cx', CX); circle.setAttribute('cy', CY); circle.setAttribute('r', R);
+      circle.setAttribute('fill','none');
+      circle.setAttribute('stroke', color);
+      circle.setAttribute('stroke-width', '10');
+      circle.setAttribute('stroke-linecap','round');
+      circle.setAttribute('stroke-dasharray', `${segLen} ${C - segLen}`);
+      circle.setAttribute('stroke-dashoffset', offset);
+      circle.classList.add('wheel-seg');
+      if(trade && trade.status === 'open') circle.classList.add('open-seg');
+      if(trade){
+        circle.addEventListener('click', ()=>{
+          if(trade.status === 'open'){
+            if(guardLockedAction()) return;
+            openTradeExitModal(trade);
+          } else {
+            openTradeDetailModal(trade, i);
+          }
+        });
+        circle.setAttribute('tabindex','0');
+        circle.setAttribute('aria-label', `Trade ${i+1}: ${trade.status==='open' ? 'open — click to log exit' : (RESULT_LABELS[trade.result]||'closed')}`);
+      }
+      g.appendChild(circle);
+    }
+
+    document.getElementById('tradeCountLabel').textContent = trades.length;
+    document.getElementById('maxTradesLabel').textContent = session.maxTrades;
+    document.getElementById('maxTradesInput').value = session.maxTrades;
+    document.getElementById('riskPerTradeInput').value = session.riskPerTrade != null ? session.riskPerTrade : '';
+
+    const netPnl = trades.reduce((sum,t)=> sum + (typeof t.pnlAmount === 'number' ? t.pnlAmount : 0), 0);
+    const anyPnl = trades.some(t => typeof t.pnlAmount === 'number');
+    const pnlEl = document.getElementById('pnlReadout');
+    pnlEl.classList.remove('pos','neg');
+    if(!anyPnl){
+      pnlEl.textContent = 'P&L —';
+    } else {
+      pnlEl.textContent = 'P&L ' + (netPnl >= 0 ? '+' : '') + '$' + Math.abs(netPnl).toFixed(2).replace('-','');
+      pnlEl.textContent = 'P&L ' + (netPnl >= 0 ? '+$' + netPnl.toFixed(2) : '-$' + Math.abs(netPnl).toFixed(2));
+      pnlEl.classList.add(netPnl >= 0 ? 'pos' : 'neg');
+    }
+
+    renderExecScore();
+    renderTradeActionButton();
+    renderDrawerTradeList();
+  }
+
+  // No permanent "open trade" banner — that's exactly the kind of
+  // always-there chrome the focus-first redesign eliminates. Instead the
+  // open (pulsing amber) wheel segment itself IS the reminder, and
+  // clicking it jumps straight into the exit flow. The primary action
+  // button doubles as entry/exit depending on state.
+  function renderTradeActionButton(){
+    const openBtn = document.getElementById('openTradeBtn');
+    const open = openTradeOf(session);
+    const lbl = openBtn.querySelector('.lbl');
+    if(open){
+      openBtn.disabled = false;
+      openBtn.classList.add('amber'); openBtn.classList.remove('primary');
+      if(lbl) lbl.textContent = 'Log Exit';
+      openBtn.onclick = ()=> { if(guardLockedAction()) return; openTradeExitModal(open); };
+    } else {
+      openBtn.disabled = (session.status !== 'running');
+      openBtn.classList.add('primary'); openBtn.classList.remove('amber');
+      if(lbl) lbl.textContent = 'Log Trade';
+      openBtn.onclick = ()=> { if(guardLockedAction()) return; openTradeEntryModal(); };
+    }
+  }
+
+  function renderStatusPill(){
+    const pill = document.getElementById('statusPill');
+    const label = document.getElementById('statusLabel');
+    pill.classList.remove('running','paused');
+    if(session.status === 'running'){ pill.classList.add('running'); label.textContent = 'Live'; }
+    else if(session.status === 'paused'){ pill.classList.add('paused'); label.textContent = 'Paused'; }
+    else if(session.status === 'ended'){ label.textContent = 'Ended'; }
+    else { label.textContent = 'Idle'; }
+  }
+
+  function renderControls(){
+    const startBtn = document.getElementById('startBtn');
+    const startLbl = startBtn.querySelector('.lbl');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const endBtn = document.getElementById('endBtn');
+
+    // openTradeBtn's disabled state / label / handler is fully owned by
+    // renderTradeActionButton() (it toggles between "Log Trade" and
+    // "Log Exit") — deliberately not touched here to avoid two functions
+    // fighting over the same button.
+    if(session.status === 'idle'){
+      startBtn.disabled = false; if(startLbl) startLbl.textContent = 'Start Session';
+      pauseBtn.disabled = true;
+      endBtn.disabled = true;
+    } else if(session.status === 'running'){
+      startBtn.disabled = true;
+      pauseBtn.disabled = false;
+      endBtn.disabled = false;
+    } else if(session.status === 'paused'){
+      startBtn.disabled = false; if(startLbl) startLbl.textContent = 'Resume';
+      pauseBtn.disabled = true;
+      endBtn.disabled = false;
+    } else if(session.status === 'ended'){
+      startBtn.disabled = true;
+      pauseBtn.disabled = true;
+      endBtn.disabled = true;
+    }
+    renderTradeActionButton();
+  }
+
+  function renderRules(){
+    const list = document.getElementById('ruleList');
+    const empty = document.getElementById('ruleEmpty');
+    list.innerHTML = '';
+    if(rules.length === 0){ empty.style.display='block'; return; }
+    empty.style.display='none';
+
+    rules.sort((a,b)=>a.order-b.order).forEach((rule)=>{
+      const li = document.createElement('li');
+      li.className = 'rule-item' + (rule.done ? ' done' : '');
+
+      const check = document.createElement('div');
+      check.className = 'rule-check' + (rule.done ? ' checked' : '');
+      check.tabIndex = 0;
+      check.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#0F1115" stroke-width="3"><path d="M4 12l5 5L20 6"/></svg>';
+      check.onclick = ()=>{ rule.done = !rule.done; saveRules(); renderRules(); renderRuleChips(); renderExecScore(); };
+
+      const text = document.createElement('div');
+      text.className = 'rule-text';
+      text.textContent = rule.text;
+
+      const star = document.createElement('div');
+      star.className = 'rule-req-star' + (rule.required ? ' active' : '');
+      star.title = 'Mark as required';
+      star.textContent = '★';
+      star.onclick = ()=>{ rule.required = !rule.required; saveRules(); renderRules(); renderRuleChips(); renderExecScore(); };
+
+      const actions = document.createElement('div');
+      actions.className = 'rule-actions';
+
+      const upBtn = document.createElement('button');
+      upBtn.className = 'icon-btn'; upBtn.title='Move up';
+      upBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 15l6-6 6 6"/></svg>';
+      upBtn.onclick = ()=>{ moveRule(rule.id, -1); };
+
+      const downBtn = document.createElement('button');
+      downBtn.className = 'icon-btn'; downBtn.title='Move down';
+      downBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>';
+      downBtn.onclick = ()=>{ moveRule(rule.id, 1); };
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'icon-btn'; delBtn.title='Delete';
+      delBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m2 0v13a1 1 0 01-1 1H8a1 1 0 01-1-1V7"/></svg>';
+      delBtn.onclick = ()=>{ deleteRule(rule.id); };
+
+      actions.appendChild(upBtn);
+      actions.appendChild(downBtn);
+      actions.appendChild(delBtn);
+
+      li.appendChild(check);
+      li.appendChild(text);
+      li.appendChild(star);
+      li.appendChild(actions);
+      list.appendChild(li);
+    });
+  }
+
+  function moveRule(id, dir){
+    rules.sort((a,b)=>a.order-b.order);
+    const idx = rules.findIndex(r=>r.id===id);
+    const swapIdx = idx + dir;
+    if(swapIdx < 0 || swapIdx >= rules.length) return;
+    const tmp = rules[idx].order;
+    rules[idx].order = rules[swapIdx].order;
+    rules[swapIdx].order = tmp;
+    saveRules();
+    renderRules();
+    renderRuleChips();
+  }
+
+  function deleteRule(id){
+    rules = rules.filter(r=>r.id!==id);
+    saveRules();
+    renderRules();
+    renderRuleChips();
+    renderExecScore();
+  }
+
+  // Emotional state moved from a permanent chip grid into a single
+  // compact badge ("Feeling: Focused") that expands into a popover only
+  // when clicked — the state is glanceable at rest, the picker itself
+  // doesn't occupy screen space until requested.
+  function renderEmotionBadge(){
+    document.getElementById('emotionBadgeLabel').textContent = session.emotionalState || 'Not set';
+  }
+
+  function renderEmotionPopover(){
+    const pop = document.getElementById('emotionPopover');
+    pop.innerHTML = '';
+    EMOTIONS.forEach(e=>{
+      const chip = document.createElement('div');
+      chip.className = 'state-chip' + (session.emotionalState===e ? ' selected' : '');
+      chip.textContent = e;
+      chip.tabIndex = 0;
+      chip.onclick = ()=>{
+        session.emotionalState = e;
+        session.emotionalStateLog = session.emotionalStateLog || [];
+        session.emotionalStateLog.push({ state: e, minuteOfDay: nowMinuteOfDay() });
+        saveSessionDebounced();
+        renderEmotionBadge();
+        maybeMoodToast(e);
+        pop.classList.remove('open');
+      };
+      pop.appendChild(chip);
+    });
+  }
+
+  function renderMindset(){
+    renderEmotionBadge();
+    renderEmotionPopover();
+    document.getElementById('objectiveInput').value = session.objective || '';
+    document.getElementById('affirmationText').textContent = AFFIRMATIONS[dayIndex(AFFIRMATIONS.length)];
+  }
+
+  // Toast #3 from spec: "You mentioned FOMO twice today" — a light
+  // behavioral nudge fired from the emotion badge itself, without
+  // needing the full voice-language engine to detect it.
+  let anxiousPickCount = 0;
+  function maybeMoodToast(state){
+    if(state === 'Anxious' || state === 'Frustrated' || state === 'Impatient'){
+      anxiousPickCount++;
+      if(anxiousPickCount === 2){
+        showToast(`🧠 You've marked "${state}" a couple times today.`, 'warn');
+      }
+    }
+  }
+
+  // ---------- Compact rule status chips ----------
+  // Replaces a long checklist list in the live view with small colored
+  // indicators: 🟢 done, 🔴 required & still open, ⚪ optional & open.
+  function renderRuleChips(){
+    const row = document.getElementById('ruleChipRow');
+    if(!row) return;
+    row.innerHTML = '';
+    if(rules.length === 0) return;
+    rules.slice().sort((a,b)=>a.order-b.order).forEach(rule=>{
+      const chip = document.createElement('div');
+      chip.className = 'rule-chip ' + (rule.done ? 'done' : (rule.required ? 'required-open' : 'open'));
+      chip.title = rule.text + (rule.required ? ' (required)' : '');
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+      const txt = document.createElement('span');
+      txt.className = 'txt';
+      txt.textContent = rule.text;
+      chip.appendChild(dot);
+      chip.appendChild(txt);
+      chip.onclick = ()=>{ rule.done = !rule.done; saveRules(); renderRuleChips(); renderRules(); renderExecScore(); };
+      row.appendChild(chip);
+    });
+  }
+
+  // ---------- Execution Score ----------
+  // A single glanceable number combining required-rule follow-through
+  // with checklist honesty on trades actually taken. Deliberately coarse
+  // (not a performance/P&L score) — it's about process, not outcome.
+  function computeExecutionScore(){
+    const requiredRules = rules.filter(r=>r.required);
+    const requiredDone = requiredRules.filter(r=>r.done).length;
+    const trades = session.trades || [];
+    const tradesWithChecklist = trades.length;
+    const checklistSatisfiedCount = trades.filter(t=>t.checklistSatisfied).length;
+
+    const parts = [];
+    if(requiredRules.length > 0) parts.push(requiredDone / requiredRules.length);
+    if(tradesWithChecklist > 0) parts.push(checklistSatisfiedCount / tradesWithChecklist);
+    if(parts.length === 0) return null;
+    return Math.round((parts.reduce((a,b)=>a+b,0) / parts.length) * 100);
+  }
+
+  function renderExecScore(){
+    const badge = document.getElementById('execScoreBadge');
+    const valueEl = document.getElementById('execScoreValue');
+    const score = computeExecutionScore();
+    badge.classList.remove('good','mid','low');
+    if(score == null){
+      valueEl.textContent = '—';
+    } else {
+      valueEl.textContent = score + '%';
+      badge.classList.add(score >= 80 ? 'good' : (score >= 50 ? 'mid' : 'low'));
+    }
+  }
+
+  // ---------- Drawer: Trade Details tab ----------
+  function renderDrawerTradeList(){
+    const el = document.getElementById('drawerTradeList');
+    if(!el) return;
+    const trades = session.trades || [];
+    if(trades.length === 0){
+      el.innerHTML = '<div class="empty-hint">No trades logged yet this session. They will show up here as soon as you log one.</div>';
+      return;
+    }
+    el.innerHTML = trades.map((t,i)=>{
+      const label = t.status === 'open' ? 'Open' : (RESULT_LABELS[t.result] || '—');
+      const color = resultColor(t);
+      const r = typeof t.rMultiple === 'number' ? t.rMultiple + 'R' : '—';
+      const pnl = typeof t.pnlAmount === 'number' ? (t.pnlAmount>=0?'+$':'-$') + Math.abs(t.pnlAmount).toFixed(2) : '—';
+      return `<div class="modal-detail-row" style="cursor:pointer;" data-trade-idx="${i}">
+        <span class="k"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};margin-right:7px;"></span>Trade #${i+1} — ${label}</span>
+        <span class="v">${r} · ${pnl}</span>
+      </div>`;
+    }).join('');
+    Array.from(el.querySelectorAll('[data-trade-idx]')).forEach(row=>{
+      row.onclick = ()=>{
+        const idx = parseInt(row.getAttribute('data-trade-idx'),10);
+        const trade = trades[idx];
+        if(trade.status === 'open'){ if(guardLockedAction()) return; openTradeExitModal(trade); }
+        else openTradeDetailModal(trade, idx);
+      };
+    });
+  }
+
+  // Central re-entry guard: any action that shouldn't be reachable while
+  // locked/ended routes through here first. Returns true (and shows the
+  // psychological re-entry message) if the action should be blocked.
+  function guardLockedAction(){
+    if(isLocked() || session.status === 'ended'){ showReentryMessage(); return true; }
+    return false;
+  }
+
+  function renderAll(){
+    if(isLocked() || session.status === 'ended'){
+      showReflectionMode();
+      return;
+    }
+    showTradingMode();
+    renderTimer();
+    renderGauge();
+    renderStatusPill();
+    renderControls();
+    renderRules();
+    renderRuleChips();
+    renderMindset();
+    document.getElementById('notesInput').value = session.notes || '';
+  }
+
+  // ---------- date ----------
+  function renderDate(){
+    const d = new Date();
+    document.getElementById('dateDisplay').textContent = d.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
+  }
+
+  // ---------- timer loop ----------
+  function startTimerLoop(){
+    if(timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(()=>{
+      renderTimer();
+    }, 1000);
+  }
+
+  // ============================================================
+  // MODE SWITCH — Trading Mode vs Reflection Mode (lockout)
+  // ============================================================
+  function showTradingMode(){
+    document.querySelector('.app').style.display = '';
+    document.querySelector('.emergency-dock').style.display = '';
+    document.querySelector('.companion-widget').style.display = '';
+    document.getElementById('drawerHandle').style.display = '';
+    document.getElementById('reflectionScreen').style.display = 'none';
+    clearInterval(lockCountdownInterval);
+  }
+
+  function showReflectionMode(){
+    document.querySelector('.app').style.display = 'none';
+    document.querySelector('.emergency-dock').style.display = 'none';
+    document.querySelector('.companion-widget').style.display = 'none';
+    document.getElementById('drawerHandle').style.display = 'none';
+    document.getElementById('drawerPanel').classList.remove('open');
+    document.getElementById('drawerHandle').classList.remove('open');
+    document.getElementById('reflectionScreen').style.display = 'block';
+    clearInterval(timerInterval);
+    renderReflectionScreen();
+    if(isLocked()){
+      startLockCountdown();
+    } else {
+      // Ended today but lock already expired (or "no lock" chosen) —
+      // still respect "cannot reopen today's session" by staying in
+      // reflection mode until the calendar day rolls over; only the
+      // countdown display changes to reflect "unlocked, but still today."
+      document.getElementById('lockCountdown').textContent = '00:00:00';
+      document.getElementById('reflectionScreen').querySelector('.lock-countdown-label').textContent =
+        session.status === 'ended' ? "Today's trading is done — a new session opens tomorrow" : 'Until your next session unlocks';
+    }
+  }
+
+  function startLockCountdown(){
+    clearInterval(lockCountdownInterval);
+    function tick(){
+      const remaining = appLock.lockUntil - Date.now();
+      if(remaining <= 0){
+        document.getElementById('lockCountdown').textContent = '00:00:00';
+        clearInterval(lockCountdownInterval);
+        // Lock has expired — but if today's session already ended, we
+        // still don't reopen trading until a new calendar day, per spec
+        // #4 ("You cannot reopen today's session"). Just refresh the
+        // reflection screen's label.
+        renderReflectionScreen();
+        return;
+      }
+      document.getElementById('lockCountdown').textContent = fmtTime(remaining);
+    }
+    tick();
+    lockCountdownInterval = setInterval(tick, 1000);
+  }
+
+  function renderReflectionScreen(){
+    const headline = document.querySelector('#reflectionScreen .reflection-headline');
+    const sub = document.querySelector('#reflectionScreen .reflection-sub');
+    if(session.status === 'ended' && session.date === todayStr()){
+      headline.textContent = "Today's session has ended.";
+      sub.textContent = isLocked()
+        ? "You committed to stopping. Your next session becomes available in:"
+        : "You committed to stopping for today. A new session opens tomorrow.";
+    } else {
+      headline.textContent = "Trading is locked right now.";
+      sub.textContent = "Your next session becomes available in:";
+    }
+
+    const msgCard = document.getElementById('endingMessageCard');
+    msgCard.textContent = session.endingMessage || pickVariedGeneric(ENDING_MESSAGES, 'ending');
+
+    renderReflectionStats();
+    renderReflectionSummary();
+    renderReflectionJournalList();
+    renderReflectionPatternsPanel();
+    renderReflectionExecAnalysis();
+    renderReflectionEmotionalTimeline();
+
+    document.getElementById('reflectionNotesInput').value = reflectionNotes || '';
+    document.getElementById('longTermGoalsInput').value = longTermGoals || '';
+
+    renderLockSettingsUI();
+  }
+
+  function renderReflectionStats(){
+    const el = document.getElementById('reflectionStats');
+    const trades = session.trades || [];
+    const wins = trades.filter(t=>t.result==='win').length;
+    const losses = trades.filter(t=>t.result==='loss').length;
+    const be = trades.filter(t=>t.result==='breakeven').length;
+    const scratch = trades.filter(t=>t.result==='scratch').length;
+    const netPnl = trades.reduce((s,t)=> s + (typeof t.pnlAmount === 'number' ? t.pnlAmount : 0), 0);
+    const rows = [
+      ['Trades taken', trades.length],
+      ['Wins', wins],
+      ['Losses', losses],
+      ['Breakeven', be],
+      ['Scratched', scratch],
+      ['Net P&L', (netPnl>=0?'+$':'-$') + Math.abs(netPnl).toFixed(2)],
+      ['Session length', fmtTime(session.elapsedMs)],
+      ['Required rules followed', rules.filter(r=>r.required).length ? `${rules.filter(r=>r.required && r.done).length}/${rules.filter(r=>r.required).length}` : '—']
+    ];
+    el.innerHTML = rows.map(([k,v])=>`<div class="reflection-stat-row"><span>${k}</span><b>${v}</b></div>`).join('');
+  }
+
+  function renderReflectionSummary(){
+    const el = document.getElementById('reflectionSummary');
+    el.textContent = (session.journal && session.journal.summary) || 'No coaching summary yet — end a session to generate one.';
+  }
+
+  function renderReflectionJournalList(){
+    const el = document.getElementById('reflectionJournalList');
+    const trades = session.trades || [];
+    if(trades.length === 0){
+      el.innerHTML = '<span style="color:var(--ink-faint);">No trades logged today.</span>';
+      return;
+    }
+    el.innerHTML = trades.map((t,i)=>{
+      const label = t.status === 'open' ? 'Open' : (RESULT_LABELS[t.result] || 'Closed');
+      const color = resultColor(t);
+      return `<div class="reflection-stat-row"><span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};margin-right:6px;"></span>Trade #${i+1}</span><b>${label}${typeof t.rMultiple==='number' ? ' · ' + t.rMultiple + 'R' : ''}</b></div>`;
+    }).join('');
+  }
+
+  function renderReflectionPatternsPanel(){
+    const el = document.getElementById('reflectionPatterns');
+    const patterns = computeLongTermPatterns();
+    if(patterns.length === 0){
+      el.textContent = 'Patterns will start showing up here after a few sessions.';
+      return;
+    }
+    el.innerHTML = patterns.map(p=>`<div style="margin-bottom:8px;">${p.text}</div>`).join('');
+  }
+
+  // Review-Mode-only: a breakdown of *how* the session was executed,
+  // separate from *what happened* — deliberately withheld during live
+  // trading since it's only useful for reflection, not in-the-moment
+  // decisions.
+  function renderReflectionExecAnalysis(){
+    const el = document.getElementById('reflectionExecAnalysis');
+    const trades = session.trades || [];
+    const requiredRules = rules.filter(r=>r.required);
+    const score = (session.journal && typeof session.journal.executionScore === 'number') ? session.journal.executionScore : computeExecutionScore();
+    const rows = [];
+    rows.push(['Execution Score', score != null ? score + '%' : '—']);
+    if(requiredRules.length){
+      rows.push(['Required rules followed', `${requiredRules.filter(r=>r.done).length}/${requiredRules.length}`]);
+    }
+    if(trades.length){
+      rows.push(['Checklist satisfied on entry', `${trades.filter(t=>t.checklistSatisfied).length}/${trades.length}`]);
+      const withR = trades.filter(t=>typeof t.rMultiple === 'number');
+      if(withR.length){
+        const avgR = withR.reduce((a,t)=>a+t.rMultiple,0) / withR.length;
+        rows.push(['Average R multiple', avgR.toFixed(2) + 'R']);
+      }
+    }
+    if(rows.length === 0){
+      el.textContent = 'No trades or rules to analyze for today.';
+      return;
+    }
+    el.innerHTML = rows.map(([k,v])=>`<div class="reflection-stat-row"><span>${k}</span><b>${v}</b></div>`).join('');
+  }
+
+  // Review-Mode-only: when difficult emotional states clustered during
+  // the session, in chronological order — the kind of thing that's
+  // interesting in hindsight but would just be noise mid-trade.
+  function renderReflectionEmotionalTimeline(){
+    const el = document.getElementById('reflectionEmotionalTimeline');
+    const log = session.emotionalStateLog || [];
+    if(log.length === 0){
+      el.textContent = 'No emotional check-ins logged today.';
+      return;
+    }
+    el.innerHTML = log.map(entry=>
+      `<div class="reflection-stat-row"><span>${minutesToClock(entry.minuteOfDay)}</span><b>${entry.state}</b></div>`
+    ).join('');
+  }
+
+  function renderLockSettingsUI(){
+    const select = document.getElementById('lockDurationSelect');
+    select.innerHTML = '';
+    LOCK_DURATION_OPTIONS.forEach(opt=>{
+      const o = document.createElement('option');
+      o.value = opt.id;
+      o.textContent = opt.label;
+      select.appendChild(o);
+    });
+    const activeOpt = LOCK_DURATION_OPTIONS.find(o => o.minutes === lockSettings.durationMinutes) || LOCK_DURATION_OPTIONS.find(o=>o.id==='6h');
+    select.value = activeOpt.id;
+    const customInput = document.getElementById('lockCustomInput');
+    customInput.style.display = activeOpt.id === 'custom' ? 'inline-block' : 'none';
+    customInput.value = lockCustomMinutes;
+  }
+
+  let genericPickState = {};
+  function pickVariedGeneric(pool, key){
+    if(!pool.length) return '';
+    const recent = genericPickState[key] || [];
+    let idx;
+    do{ idx = Math.floor(Math.random()*pool.length); } while(pool.length>1 && recent.indexOf(idx)!==-1);
+    recent.push(idx); if(recent.length>3) recent.shift();
+    genericPickState[key] = recent;
+    return pool[idx];
+  }
+
+  // ============================================================
+  // SESSION JOURNAL / COACHING SUMMARY / STATISTICS generation
+  // ============================================================
+  function generateSessionJournal(){
+    const trades = session.trades || [];
+    const wins = trades.filter(t=>t.result==='win').length;
+    const losses = trades.filter(t=>t.result==='loss').length;
+    const netPnl = trades.reduce((s,t)=> s + (typeof t.pnlAmount === 'number' ? t.pnlAmount : 0), 0);
+    const requiredTotal = rules.filter(r=>r.required).length;
+    const requiredDone = rules.filter(r=>r.required && r.done).length;
+
+    const parts = [];
+    if(trades.length === 0){
+      parts.push("You didn't take a trade today — and that's a fully valid session.");
+    } else {
+      parts.push(`You logged ${trades.length} trade${trades.length===1?'':'s'} today (${wins} win${wins===1?'':'s'}, ${losses} loss${losses===1?'':'es'}${trades.length-wins-losses>0 ? `, ${trades.length-wins-losses} other` : ''}).`);
+      parts.push(netPnl >= 0 ? `Net result was positive at $${netPnl.toFixed(2)}.` : `Net result was -$${Math.abs(netPnl).toFixed(2)} — the number matters less than whether you followed your plan getting there.`);
+    }
+    if(requiredTotal > 0){
+      parts.push(requiredDone === requiredTotal
+        ? `Every required rule was checked off — that's the real win today.`
+        : `${requiredTotal - requiredDone} of your required rule${requiredTotal-requiredDone===1?'':'s'} went unchecked. Worth asking why, without judgment.`);
+    }
+    if(session.moodHits && (session.moodHits.fomo > 0 || session.moodHits.revenge > 0)){
+      parts.push("You named some difficult emotions out loud during the session instead of acting on them silently — that itself is discipline.");
+    }
+    parts.push(pickVariedGeneric(ENDING_MESSAGES, 'journal-close'));
+
+    return { summary: parts.join(' '), generatedAt: Date.now(), executionScore: computeExecutionScore() };
+  }
+
+  // ============================================================
+  // TRADE ENTRY / EXIT / DETAIL MODALS
+  // ============================================================
+  let entryEmotionChoice = null;
+  let entryChecklistChoice = null;
+  let exitResultChoice = null;
+  let exitEmotionChoice = null;
+  let exitScreenshotData = null;
+  let activeExitTrade = null;
+  let activeDetailTrade = null;
+
+  function buildEmotionPicker(container, onPick, current){
+    container.innerHTML = '';
+    EMOTIONS.forEach(e=>{
+      const chip = document.createElement('div');
+      chip.className = 'result-chip' + (current === e ? ' selected' : '');
+      chip.textContent = e;
+      chip.onclick = ()=>{
+        Array.from(container.children).forEach(c=>c.classList.remove('selected'));
+        chip.classList.add('selected');
+        onPick(e);
+      };
+      container.appendChild(chip);
+    });
+  }
+
+  function openTradeEntryModal(){
+    entryEmotionChoice = session.emotionalState || null;
+    entryChecklistChoice = null;
+    document.getElementById('entryNotesInput').value = '';
+    buildEmotionPicker(document.getElementById('entryEmotionPicker'), (e)=>{ entryEmotionChoice = e; }, entryEmotionChoice);
+    Array.from(document.getElementById('entryChecklistToggle').children).forEach(b=>b.classList.remove('selected'));
+    document.getElementById('tradeEntryModal').classList.add('open');
+  }
+  function closeTradeEntryModal(){
+    document.getElementById('tradeEntryModal').classList.remove('open');
+  }
+
+  function confirmTradeEntry(){
+    const trade = {
+      id: 't'+Date.now()+Math.random().toString(36).slice(2,6),
+      entryTs: currentElapsedMs(),
+      exitTs: null,
+      status: 'open',
+      result: null,
+      rMultiple: null,
+      pnlAmount: null,
+      emotionBefore: entryEmotionChoice,
+      emotionAfter: null,
+      checklistSatisfied: entryChecklistChoice === 'yes',
+      screenshot: null,
+      notes: document.getElementById('entryNotesInput').value.trim()
+    };
+    session.trades = session.trades || [];
+    session.trades.push(trade);
+    saveSessionNow();
+    closeTradeEntryModal();
+    renderGauge();
+    renderControls();
+    showToast('✓ Trade logged', '');
+    if(session.trades.length >= session.maxTrades){
+      showToast('⚠ Maximum trades reached', 'warn');
+    }
+    companionReactToEntry(trade);
+  }
+
+  function openTradeExitModal(trade){
+    activeExitTrade = trade;
+    exitResultChoice = null;
+    exitEmotionChoice = null;
+    exitScreenshotData = null;
+    document.getElementById('exitRInput').value = '';
+    document.getElementById('exitPnlInput').value = '';
+    document.getElementById('exitNotesInput').value = '';
+    document.getElementById('exitScreenshotPreview').style.display = 'none';
+    document.getElementById('exitScreenshotInput').value = '';
+    Array.from(document.getElementById('exitResultPicker').children).forEach(c=>c.classList.remove('selected'));
+    buildEmotionPicker(document.getElementById('exitEmotionPicker'), (e)=>{ exitEmotionChoice = e; }, null);
+    document.getElementById('tradeExitModal').classList.add('open');
+  }
+  function closeTradeExitModal(){
+    document.getElementById('tradeExitModal').classList.remove('open');
+    activeExitTrade = null;
+  }
+
+  function confirmTradeExit(){
+    if(!activeExitTrade) return;
+    const rVal = parseFloat(document.getElementById('exitRInput').value);
+    const pnlVal = parseFloat(document.getElementById('exitPnlInput').value);
+    activeExitTrade.exitTs = currentElapsedMs();
+    activeExitTrade.status = 'closed';
+    activeExitTrade.result = exitResultChoice;
+    activeExitTrade.rMultiple = isNaN(rVal) ? null : rVal;
+    activeExitTrade.pnlAmount = isNaN(pnlVal) ? null : pnlVal;
+    activeExitTrade.emotionAfter = exitEmotionChoice;
+    activeExitTrade.screenshot = exitScreenshotData;
+    activeExitTrade.notes = document.getElementById('exitNotesInput').value.trim();
+    const closedTrade = activeExitTrade;
+    saveSessionNow();
+    closeTradeExitModal();
+    renderGauge();
+    renderControls();
+    showToast(closedTrade.result === 'win' ? '✓ Win logged' : (closedTrade.result === 'loss' ? '✓ Loss logged' : '✓ Trade closed'),
+      closedTrade.result === 'win' ? 'win' : (closedTrade.result === 'loss' ? 'loss' : ''));
+    companionReactToExit(closedTrade);
+  }
+
+  function fmtElapsedClock(elapsedMs){
+    if(elapsedMs == null) return '—';
+    return fmtTime(elapsedMs) + ' into session';
+  }
+
+  function openTradeDetailModal(trade, idx){
+    activeDetailTrade = trade;
+    document.getElementById('detailTitle').textContent = `Trade #${idx+1}`;
+    const label = trade.status === 'open' ? 'Open' : (RESULT_LABELS[trade.result] || '—');
+    const rows = [
+      ['Time entered', fmtElapsedClock(trade.entryTs)],
+      ['Time exited', trade.status === 'open' ? 'Still open' : fmtElapsedClock(trade.exitTs)],
+      ['Result', label],
+      ['R Multiple', typeof trade.rMultiple === 'number' ? trade.rMultiple + 'R' : '—'],
+      ['P&L', typeof trade.pnlAmount === 'number' ? (trade.pnlAmount>=0?'+$':'-$') + Math.abs(trade.pnlAmount).toFixed(2) : '—'],
+      ['Emotion before', trade.emotionBefore || '—'],
+      ['Emotion after', trade.emotionAfter || (trade.status==='open' ? 'Not exited yet' : '—')],
+      ['Checklist satisfied', trade.checklistSatisfied ? 'Yes' : 'No / not specified']
+    ];
+    document.getElementById('detailBody').innerHTML = rows.map(([k,v])=>
+      `<div class="modal-detail-row"><span class="k">${k}</span><span class="v">${v}</span></div>`
+    ).join('') + (trade.screenshot ? `<img class="screenshot-preview" src="${trade.screenshot}" />` : '');
+    document.getElementById('detailNotesInput').value = trade.notes || '';
+    document.getElementById('tradeDetailModal').classList.add('open');
+  }
+  function closeTradeDetailModal(){
+    document.getElementById('tradeDetailModal').classList.remove('open');
+    activeDetailTrade = null;
+  }
+  function saveTradeDetailNotes(){
+    if(!activeDetailTrade) return;
+    activeDetailTrade.notes = document.getElementById('detailNotesInput').value;
+    saveSessionNow();
+    closeTradeDetailModal();
+  }
+
+  // ============================================================
+  // END SESSION — confirmation, journal generation, lock
+  // ============================================================
+  function openEndConfirmModal(){
+    document.getElementById('endConfirmModal').classList.add('open');
+  }
+  function closeEndConfirmModal(){
+    document.getElementById('endConfirmModal').classList.remove('open');
+  }
+
+  async function confirmEndSession(){
+    closeEndConfirmModal();
+
+    session.elapsedMs = currentElapsedMs();
+    session.startTs = null;
+    session.status = 'ended';
+    session.endedAt = Date.now();
+    session.endingMessage = pickVariedGeneric(ENDING_MESSAGES, 'ending');
+    clearInterval(timerInterval);
+
+    // Generate journal / coaching summary / statistics immediately, then
+    // save everything before locking.
+    session.journal = generateSessionJournal();
+
+    if(!session.archived && sessionHasActivity(session)){
+      await archiveSessionSnapshot(session, rules);
+      session.archived = true;
+    }
+    await saveSessionNow();
+
+    // Apply the lockout — a persisted absolute end-timestamp, so it
+    // survives refresh/restart/reboot/cleared component state.
+    const durationMs = computeLockDurationMs();
+    appLock.lockUntil = durationMs > 0 ? Date.now() + durationMs : 0;
+    await saveLock();
+
+    showToast('✓ Session saved', '');
+    renderPatterns();
+    renderAll();
+  }
+
+  // Psychological re-entry prevention (spec #9): called whenever the
+  // trader tries to take any trading-mode action while locked. Shows a
+  // rotating psychological message rather than a flat refusal.
+  function showReentryMessage(){
+    const toast = document.getElementById('reentryToast');
+    toast.style.display = 'block';
+    toast.textContent = pickVariedGeneric(REENTRY_MESSAGES, 'reentry');
+  }
+
+  // ============================================================
+  // TOAST NOTIFICATIONS
+  // Auto-dismissing, non-blocking. Never a permanent banner — this is
+  // the mechanism that replaces the old always-visible "open trade"
+  // banner and other persistent status text throughout the live view.
+  // ============================================================
+  function showToast(text, kind){
+    const stack = document.getElementById('toastStack');
+    if(!stack) return;
+    const el = document.createElement('div');
+    el.className = 'toast-item' + (kind ? ' ' + kind : '');
+    el.textContent = text;
+    stack.appendChild(el);
+    requestAnimationFrame(()=> el.classList.add('show'));
+    setTimeout(()=>{
+      el.classList.remove('show');
+      setTimeout(()=> el.remove(), 300);
+    }, 3200);
+  }
+
+  // ============================================================
+  // FLOATING AI COMPANION
+  // A compact widget instead of a permanent panel: collapsed pill by
+  // default ("💬 Listening..."), expands into a short message + optional
+  // Explain detail + collapsed-by-default conversation history. Uses the
+  // Web Speech API when available; falls back to typed text otherwise.
+  // Responses stay one short sentence — this is a live-trading coach,
+  // not a chat transcript.
+  // ============================================================
+  const COMPANION_IDLE_MESSAGES = [
+    "Listening...", "Here if you need me.", "Watching quietly."
+  ];
+  const COMPANION_SHORT_PROMPTS = [
+    "What confirmation are you waiting for?",
+    "Still patient?",
+    "Checklist complete?",
+    "Anything changed?",
+    "Take your time.",
+    "What's your invalidation here?",
+    "Still following the plan?",
+    "Worth a second look, or just noise?"
+  ];
+  const COMPANION_EXPLAIN_MAP = {
+    "What confirmation are you waiting for?": "A setup without a defined confirmation is a guess wearing a strategy's clothes. Naming the specific thing you're waiting for — a close above a level, a retest, a shift in structure — makes it obvious whether you actually have it yet.",
+    "Still patient?": "Patience isn't passive. It's an active choice to let a setup fully form instead of acting on how it might form. Checking in on it out loud tends to catch impulsiveness before it becomes a trade.",
+    "Checklist complete?": "Your checklist exists because in a calm moment, you decided what disciplined execution looks like. Checking it right now — not after — is the entire point of writing it down.",
+    "Anything changed?": "Markets don't ask permission before they change. If the thing that justified your read a few minutes ago is no longer true, the trade idea built on top of it may not be either.",
+    "Still following the plan?": "The plan was written before the emotional pressure of a live position existed. It's the version of you that can be trusted most.",
+    "What's your invalidation here?": "If you can't say the exact price or condition that proves you're wrong, you don't have a plan — you have a hope."
+  };
+  let companionHistory = []; // [{role:'coach'|'trader', text, ts}]
+  let companionOpen = false;
+  let companionListening = false;
+  let companionRecognition = null;
+
+  function companionSetMessage(text, opts){
+    opts = opts || {};
+    const pill = document.getElementById('companionPillTxt');
+    const cardMsg = document.getElementById('companionMsg');
+    if(pill) pill.textContent = text;
+    if(cardMsg) cardMsg.textContent = text;
+    const explainBtn = document.getElementById('companionExplainBtn');
+    const explainBody = document.getElementById('companionExplainBody');
+    const explainText = COMPANION_EXPLAIN_MAP[text];
+    if(explainBtn){
+      explainBtn.style.display = explainText ? 'inline' : 'none';
+    }
+    if(explainBody){
+      explainBody.textContent = explainText || '';
+      explainBody.classList.remove('open');
+    }
+    if(opts.log !== false){
+      companionHistory.push({ role:'coach', text, ts: Date.now() });
+      renderCompanionHistory();
+    }
+  }
+
+  function companionSpeak(text){
+    companionSetMessage(text);
+    if('speechSynthesis' in window){
+      try{
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 1.02;
+        window.speechSynthesis.speak(utter);
+      }catch(e){ /* speech unavailable, text already shown */ }
+    }
+    // Voice-first: after a few seconds, fade the pill back to the quiet
+    // "listening" state rather than permanently occupying screen space.
+    clearTimeout(companionFadeTimeout);
+    companionFadeTimeout = setTimeout(()=>{
+      if(!companionOpen){
+        const pill = document.getElementById('companionPillTxt');
+        if(pill) pill.textContent = pickVariedGeneric(COMPANION_IDLE_MESSAGES, 'companion-idle');
+      }
+    }, 6000);
+  }
+  let companionFadeTimeout = null;
+
+  function renderCompanionHistory(){
+    const target1 = document.getElementById('companionHistoryList');
+    const target2 = document.getElementById('companionHistoryDrawer');
+    const html = companionHistory.slice(-30).map(h=>
+      `<div class="companion-history-turn"><b>${h.role==='coach'?'Coach':'You'}:</b> ${h.text}</div>`
+    ).join('') || '<div class="empty-hint">No conversation yet this session.</div>';
+    if(target1) target1.innerHTML = html;
+    if(target2) target2.innerHTML = html;
+  }
+
+  // Reacts to a freshly opened trade: checks the trader's own unchecked
+  // required rules first (most specific, most personal thing the coach
+  // can point back to), else a generic short prompt.
+  function companionReactToEntry(trade){
+    const openRules = rules.filter(r=>r.required && !r.done);
+    if(openRules.length){
+      companionSpeak(`"${openRules[0].text}" — still true right now?`);
+    } else if(!trade.checklistSatisfied){
+      companionSpeak('Checklist complete?');
+    } else {
+      companionSpeak(pickVariedGeneric(COMPANION_SHORT_PROMPTS, 'companion-entry'));
+    }
+  }
+
+  function companionReactToExit(trade){
+    if(trade.result === 'loss'){
+      companionSpeak('Tough one. Still following the plan?');
+    } else if(trade.result === 'win'){
+      companionSpeak('Nice. Same process next time?');
+    } else {
+      companionSpeak(pickVariedGeneric(COMPANION_SHORT_PROMPTS, 'companion-exit'));
+    }
+  }
+
+  function companionHandleTraderText(text){
+    companionHistory.push({ role:'trader', text, ts: Date.now() });
+    renderCompanionHistory();
+    // Lightweight, local, deterministic — same spirit as the rest of the
+    // app's pattern-matching, kept intentionally short per the
+    // "one sentence, sometimes two" voice-first design goal.
+    const lower = text.toLowerCase();
+    if(/fomo|missing|late/.test(lower)){
+      showToast('🧠 You mentioned FOMO — worth noticing.', 'warn');
+      companionSpeak('Is that FOMO, or your actual plan talking?');
+      return;
+    }
+    if(/revenge|lost|down bad|get it back/.test(lower)){
+      companionSpeak('Sounds like revenge-trade energy. Still your plan?');
+      return;
+    }
+    if(/enter|entering|about to (buy|sell|take|go)/.test(lower)){
+      const openRules = rules.filter(r=>r.required && !r.done);
+      companionSpeak(openRules.length ? `"${openRules[0].text}" — confirmed?` : 'Checklist complete?');
+      return;
+    }
+    companionSpeak(pickVariedGeneric(COMPANION_SHORT_PROMPTS, 'companion-generic'));
+  }
+
+  function toggleCompanionCard(){
+    companionOpen = !companionOpen;
+    document.getElementById('companionCard').classList.toggle('open', companionOpen);
+  }
+
+  function startCompanionListening(){
+    const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const micBtn = document.getElementById('companionMicBtn');
+    if(!Ctor){
+      showToast('Voice input not supported here — type instead.', 'warn');
+      return;
+    }
+    if(companionListening){
+      try{ companionRecognition && companionRecognition.stop(); }catch(e){}
+      companionListening = false;
+      micBtn.classList.remove('listening');
+      return;
+    }
+    if(!companionRecognition){
+      companionRecognition = new Ctor();
+      companionRecognition.continuous = false;
+      companionRecognition.interimResults = false;
+      companionRecognition.lang = 'en-US';
+      companionRecognition.onresult = (e)=>{
+        const finalText = e.results[0][0].transcript.trim();
+        if(finalText) companionHandleTraderText(finalText);
+      };
+      companionRecognition.onend = ()=>{
+        companionListening = false;
+        micBtn.classList.remove('listening');
+      };
+      companionRecognition.onerror = ()=>{
+        companionListening = false;
+        micBtn.classList.remove('listening');
+      };
+    }
+    try{
+      companionRecognition.start();
+      companionListening = true;
+      micBtn.classList.add('listening');
+    }catch(e){ /* ignore */ }
+  }
+
+  // ---------- date ----------
+  function renderDateNow(){ renderDate(); }
+
+  // ============================================================
+  // EVENT WIRING
+  // ============================================================
+  document.getElementById('addRuleBtn').onclick = ()=>{
+    const input = document.getElementById('newRuleInput');
+    const text = input.value.trim();
+    if(!text) return;
+    const maxOrder = rules.reduce((m,r)=>Math.max(m,r.order),-1);
+    rules.push({ id: 'r'+Date.now()+Math.random().toString(36).slice(2,6), text, required:false, done:false, order:maxOrder+1 });
+    input.value='';
+    saveRules();
+    renderRules();
+    renderRuleChips();
+  };
+  document.getElementById('newRuleInput').addEventListener('keydown', (e)=>{
+    if(e.key==='Enter'){ document.getElementById('addRuleBtn').click(); }
+  });
+
+  document.getElementById('startBtn').onclick = ()=>{
+    if(guardLockedAction()) return;
+    if(session.status==='idle' || session.status==='paused'){
+      session.status='running';
+      session.startTs = Date.now();
+      saveSessionNow();
+      renderAll();
+      startTimerLoop();
+      showToast('Session started — good luck out there.', '');
+    }
+  };
+  document.getElementById('pauseBtn').onclick = ()=>{
+    if(session.status==='running'){
+      session.elapsedMs = currentElapsedMs();
+      session.startTs = null;
+      session.status='paused';
+      clearInterval(timerInterval);
+      saveSessionNow();
+      renderAll();
+    }
+  };
+  // End Session is final: pressing it opens a confirmation dialog rather
+  // than ending immediately (spec #4). There is deliberately no Reset
+  // button anywhere in this app (spec #3).
+  document.getElementById('endBtn').onclick = ()=>{ openEndConfirmModal(); };
+  document.getElementById('endCancelBtn').onclick = ()=>{ closeEndConfirmModal(); };
+  document.getElementById('endConfirmBtn').onclick = ()=>{ confirmEndSession(); };
+
+  // openTradeBtn's onclick is assigned dynamically inside
+  // renderTradeActionButton() since it toggles between "Log Trade" and
+  // "Log Exit" depending on whether a trade is currently open.
+  document.getElementById('entryCancelBtn').onclick = closeTradeEntryModal;
+  document.getElementById('entryConfirmBtn').onclick = confirmTradeEntry;
+  document.getElementById('entryChecklistToggle').querySelectorAll('.yn-btn').forEach(btn=>{
+    btn.onclick = ()=>{
+      Array.from(btn.parentElement.children).forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');
+      entryChecklistChoice = btn.getAttribute('data-val');
+    };
+  });
+
+  document.getElementById('exitCancelBtn').onclick = closeTradeExitModal;
+  document.getElementById('exitConfirmBtn').onclick = confirmTradeExit;
+  document.getElementById('exitResultPicker').querySelectorAll('.result-chip').forEach(chip=>{
+    chip.onclick = ()=>{
+      Array.from(chip.parentElement.children).forEach(c=>c.classList.remove('selected'));
+      chip.classList.add('selected');
+      exitResultChoice = chip.getAttribute('data-val');
+    };
+  });
+  document.getElementById('exitScreenshotInput').addEventListener('change', (e)=>{
+    const file = e.target.files && e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      exitScreenshotData = reader.result;
+      const preview = document.getElementById('exitScreenshotPreview');
+      preview.src = exitScreenshotData;
+      preview.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('detailCloseBtn').onclick = closeTradeDetailModal;
+  document.getElementById('detailSaveBtn').onclick = saveTradeDetailNotes;
+
+  // ---------- Emotion badge / popover ----------
+  document.getElementById('emotionBadge').onclick = (e)=>{
+    e.stopPropagation();
+    document.getElementById('emotionPopover').classList.toggle('open');
+  };
+  document.addEventListener('click', (e)=>{
+    const wrap = document.querySelector('.emotion-badge-wrap');
+    if(wrap && !wrap.contains(e.target)){
+      document.getElementById('emotionPopover').classList.remove('open');
+    }
+  });
+
+  // ---------- Bottom Drawer ----------
+  function toggleDrawer(forceOpen){
+    const handle = document.getElementById('drawerHandle');
+    const panel = document.getElementById('drawerPanel');
+    const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : !panel.classList.contains('open');
+    handle.classList.toggle('open', shouldOpen);
+    panel.classList.toggle('open', shouldOpen);
+  }
+  document.getElementById('drawerHandle').onclick = ()=> toggleDrawer();
+  document.getElementById('drawerHandleActionBtn').onclick = ()=> toggleDrawer(true);
+  document.querySelectorAll('.drawer-tab-btn').forEach(btn=>{
+    btn.onclick = ()=>{
+      document.querySelectorAll('.drawer-tab-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.drawer-tab-panel').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('drawerTab-' + btn.getAttribute('data-tab')).classList.add('active');
+    };
+  });
+
+  // ---------- Focus Mode ----------
+  let focusModeOn = false;
+  function applyFocusMode(){
+    document.body.classList.toggle('focus-mode', focusModeOn);
+    document.getElementById('focusToggleBtn').classList.toggle('active', focusModeOn);
+    document.getElementById('focusToggleLabel').textContent = focusModeOn ? 'Focus Mode: On' : 'Focus Mode';
+    if(focusModeOn) toggleDrawer(false);
+  }
+  async function saveFocusModePref(){
+    try{ await S.set('focus-mode-pref', focusModeOn ? '1' : '0', false); }catch(e){}
+  }
+  document.getElementById('focusToggleBtn').onclick = ()=>{
+    focusModeOn = !focusModeOn;
+    applyFocusMode();
+    saveFocusModePref();
+  };
+  document.getElementById('focusExitHint').onclick = ()=>{
+    focusModeOn = false;
+    applyFocusMode();
+    saveFocusModePref();
+  };
+
+  // ---------- Floating AI Companion ----------
+  document.getElementById('companionPill').onclick = toggleCompanionCard;
+  document.getElementById('companionCloseBtn').onclick = toggleCompanionCard;
+  document.getElementById('companionExplainBtn').onclick = ()=>{
+    document.getElementById('companionExplainBody').classList.toggle('open');
+  };
+  document.getElementById('companionHistoryToggleBtn').onclick = ()=>{
+    document.getElementById('companionHistoryList').classList.toggle('open');
+  };
+  document.getElementById('companionMicBtn').onclick = startCompanionListening;
+  const companionTextInput = document.getElementById('companionTextInput');
+  companionTextInput.addEventListener('keydown', (e)=>{
+    if(e.key === 'Enter' && companionTextInput.value.trim()){
+      companionHandleTraderText(companionTextInput.value.trim());
+      companionTextInput.value = '';
+    }
+  });
+
+  const maxInput = document.getElementById('maxTradesInput');
+  maxInput.addEventListener('change', ()=>{
+    let v = parseInt(maxInput.value, 10);
+    if(isNaN(v) || v < 1) v = 1;
+    if(v > 99) v = 99;
+    session.maxTrades = v;
+    saveSessionDebounced();
+    renderGauge();
+  });
+
+  const riskInput = document.getElementById('riskPerTradeInput');
+  riskInput.addEventListener('change', ()=>{
+    const v = parseFloat(riskInput.value);
+    session.riskPerTrade = isNaN(v) ? null : v;
+    saveSessionDebounced();
+  });
+
+  const notesInput = document.getElementById('notesInput');
+  notesInput.addEventListener('input', ()=>{
+    session.notes = notesInput.value;
+    saveSessionDebounced();
+  });
+
+  const objectiveInput = document.getElementById('objectiveInput');
+  objectiveInput.addEventListener('input', ()=>{
+    session.objective = objectiveInput.value;
+    saveSessionDebounced();
+  });
+
+  document.getElementById('reflectionNotesInput').addEventListener('input', (e)=>{
+    reflectionNotes = e.target.value;
+    saveReflectionNotes();
+  });
+  document.getElementById('longTermGoalsInput').addEventListener('input', (e)=>{
+    longTermGoals = e.target.value;
+    saveLongTermGoals();
+  });
+
+  document.getElementById('lockDurationSelect').addEventListener('change', (e)=>{
+    const opt = LOCK_DURATION_OPTIONS.find(o=>o.id===e.target.value);
+    if(!opt) return;
+    lockSettings.durationMinutes = opt.minutes;
+    document.getElementById('lockCustomInput').style.display = opt.id === 'custom' ? 'inline-block' : 'none';
+    saveLockSettings();
+  });
+  document.getElementById('lockCustomInput').addEventListener('change', (e)=>{
+    let v = parseInt(e.target.value, 10);
+    if(isNaN(v) || v < 0) v = 0;
+    lockCustomMinutes = v;
+    saveLockSettings();
+  });
+
+  document.getElementById('emergencyBtn').onclick = ()=>{
+    openChaosOverlay();
+  };
+  document.getElementById('chaosReturnBtn').onclick = ()=>{
+    if(chaosCountdownRemaining === 0){ closeChaosOverlay(); }
+  };
+  document.getElementById('chaosLeaveEarly').onclick = ()=>{
+    closeChaosOverlay();
+  };
+  document.getElementById('chaosSoundToggle').onclick = ()=>{
+    chaosSettings.soundOn = !chaosSettings.soundOn;
+    renderChaosSoundToggle();
+    saveChaosSettings();
+    if(chaosSettings.soundOn) playChaosBeep();
+  };
+  document.getElementById('chaosManageToggle').onclick = ()=>{
+    document.getElementById('chaosManage').classList.toggle('open');
+  };
+  document.getElementById('chaosCustomAdd').onclick = ()=>{
+    const input = document.getElementById('chaosCustomInput');
+    const text = input.value.trim();
+    if(!text) return;
+    chaosCustomMessages.push(text);
+    input.value = '';
+    saveChaosCustomMessages();
+    renderChaosCustomList();
+  };
+  document.getElementById('chaosCustomInput').addEventListener('keydown', (e)=>{
+    if(e.key==='Enter'){ document.getElementById('chaosCustomAdd').click(); }
+  });
+
+  document.addEventListener('keydown', (e)=>{
+    if(e.key === 'Escape' && document.getElementById('chaosOverlay').classList.contains('open') && chaosCountdownRemaining === 0){
+      closeChaosOverlay();
+    }
+  });
+
+  // ============================================================
+  // CHAOS MODE (emergency intervention overlay)
+  // ============================================================
+  const CHAOS_DEFAULT_MESSAGES = [
+    { text: "STOP.", sub: "This is not your setup. Go drink water. Come back in five minutes." },
+    { text: "Professional traders wait.", sub: "Gamblers chase. Choose wisely." },
+    { text: "Nobody is forcing you to click buy.", sub: "The chart will still be there after you breathe." },
+    { text: "Your rules didn't stop working.", sub: "You're just tempted to stop using them." },
+    { text: "This urge is not a signal.", sub: "It's just an urge. Let it pass." },
+    { text: "You already know what your rules say.", sub: "You're here because you want permission to ignore them." },
+    { text: "Revenge trading isn't a strategy.", sub: "It's a feeling wearing a strategy's clothes." },
+    { text: "FOMO is not market structure.", sub: "Check your checklist. Not your feed." },
+    { text: "Five minutes won't cost you the trade.", sub: "It might save you from the next five." },
+    { text: "This is the moment your plan was built for.", sub: "Not the calm moments. This one." },
+    { text: "Breathe. Then re-read rule one.", sub: "You wrote it for exactly this feeling." },
+    { text: "The market has no idea you exist.", sub: "It is not personal. Slow down." }
+  ];
+  let chaosCustomMessages = [];
+  let chaosSettings = { soundOn: true };
+  let chaosCountdownTotal = 300;
+  let chaosCountdownRemaining = chaosCountdownTotal;
+  let chaosCountdownInterval = null;
+  let chaosMessageInterval = null;
+  let audioCtx = null;
+
+  function allChaosMessages(){
+    const customAsObjects = chaosCustomMessages.map(t => ({ text: t, sub: '' }));
+    return CHAOS_DEFAULT_MESSAGES.concat(customAsObjects);
+  }
+
+  function playChaosBeep(){
+    if(!chaosSettings.soundOn) return;
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const now = audioCtx.currentTime;
+      [0, 0.16].forEach((offset, i)=>{
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = i===0 ? 660 : 520;
+        gain.gain.setValueAtTime(0.0001, now+offset);
+        gain.gain.exponentialRampToValueAtTime(0.09, now+offset+0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now+offset+0.14);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now+offset);
+        osc.stop(now+offset+0.16);
+      });
+    }catch(e){ /* audio unavailable, fail silently */ }
+  }
+
+  function fmtCountdown(sec){
+    const m = String(Math.floor(sec/60)).padStart(2,'0');
+    const s = String(sec%60).padStart(2,'0');
+    return `${m}:${s}`;
+  }
+
+  function showNextChaosMessage(){
+    const pool = allChaosMessages();
+    const pick = pool[Math.floor(Math.random()*pool.length)];
+    const msgEl = document.getElementById('chaosMessage');
+    const subEl = document.getElementById('chaosSub');
+    msgEl.style.animation = 'none';
+    void msgEl.offsetWidth;
+    msgEl.style.animation = '';
+    msgEl.textContent = pick.text;
+    subEl.textContent = pick.sub || '';
+    subEl.style.display = pick.sub ? 'block' : 'none';
+  }
+
+  function renderChaosCustomList(){
+    const list = document.getElementById('chaosCustomList');
+    const empty = document.getElementById('chaosCustomEmpty');
+    list.innerHTML = '';
+    if(chaosCustomMessages.length === 0){ empty.style.display='block'; return; }
+    empty.style.display='none';
+    chaosCustomMessages.forEach((msg, idx)=>{
+      const li = document.createElement('li');
+      li.className = 'chaos-custom-item';
+      const span = document.createElement('span');
+      span.textContent = msg;
+      const delBtn = document.createElement('button');
+      delBtn.textContent = 'Remove';
+      delBtn.onclick = ()=>{
+        chaosCustomMessages.splice(idx,1);
+        saveChaosCustomMessages();
+        renderChaosCustomList();
+      };
+      li.appendChild(span);
+      li.appendChild(delBtn);
+      list.appendChild(li);
+    });
+  }
+
+  function renderChaosSoundToggle(){
+    document.getElementById('chaosSoundLabel').textContent = chaosSettings.soundOn ? 'Sound on' : 'Sound off';
+    document.getElementById('chaosSoundWave').style.opacity = chaosSettings.soundOn ? '1' : '0.25';
+  }
+
+  async function saveChaosCustomMessages(){
+    try{ await S.set('chaos-messages', JSON.stringify(chaosCustomMessages), false); }catch(e){}
+  }
+  async function saveChaosSettings(){
+    try{ await S.set('chaos-settings', JSON.stringify(chaosSettings), false); }catch(e){}
+  }
+  async function loadChaosData(){
+    try{
+      const r = await S.get('chaos-messages', false);
+      chaosCustomMessages = r ? JSON.parse(r.value) : [];
+    }catch(e){ chaosCustomMessages = []; }
+    try{
+      const s = await S.get('chaos-settings', false);
+      if(s) chaosSettings = Object.assign(chaosSettings, JSON.parse(s.value));
+    }catch(e){ /* defaults stand */ }
+  }
+
+  function openChaosOverlay(){
+    const overlay = document.getElementById('chaosOverlay');
+    chaosCountdownRemaining = chaosCountdownTotal;
+    document.getElementById('chaosCountdown').textContent = fmtCountdown(chaosCountdownRemaining);
+    document.getElementById('chaosReturnBtn').classList.remove('ready');
+    document.getElementById('chaosManage').classList.remove('open');
+    overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+
+    showNextChaosMessage();
+    playChaosBeep();
+
+    clearInterval(chaosMessageInterval);
+    chaosMessageInterval = setInterval(showNextChaosMessage, 5200);
+
+    clearInterval(chaosCountdownInterval);
+    chaosCountdownInterval = setInterval(()=>{
+      chaosCountdownRemaining = Math.max(0, chaosCountdownRemaining - 1);
+      document.getElementById('chaosCountdown').textContent = fmtCountdown(chaosCountdownRemaining);
+      if(chaosCountdownRemaining === 0){
+        document.getElementById('chaosReturnBtn').classList.add('ready');
+        clearInterval(chaosCountdownInterval);
+      }
+    }, 1000);
+  }
+
+  function closeChaosOverlay(){
+    const overlay = document.getElementById('chaosOverlay');
+    overlay.classList.remove('open');
+    document.body.style.overflow = '';
+    clearInterval(chaosMessageInterval);
+    clearInterval(chaosCountdownInterval);
+  }
+
+  // ============================================================
+  // BOOT
+  // ============================================================
+  (async function boot(){
+    renderDateNow();
+    await loadAll();
+    await loadChaosData();
+
+    try{
+      const fm = await S.get('focus-mode-pref', false);
+      focusModeOn = !!(fm && fm.value === '1');
+    }catch(e){ focusModeOn = false; }
+    applyFocusMode();
+
+    renderAll();
+    renderChaosCustomList();
+    renderChaosSoundToggle();
+    renderPatterns();
+    renderCompanionHistory();
+    companionSetMessage(pickVariedGeneric(COMPANION_IDLE_MESSAGES, 'companion-idle'), { log:false });
+    if(session.status === 'running' && !isLocked() && session.status !== 'ended'){ startTimerLoop(); }
+  })();
+
+})();
+</script>
+</body>
+</html>
