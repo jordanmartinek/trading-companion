@@ -1203,7 +1203,40 @@
 
 <script>
 (function(){
-  const S = window.storage;
+  // ============================================================
+  // PERSISTENCE LAYER
+  // Backed by the browser's real localStorage, so rules, session state,
+  // the lockout timestamp, and everything else genuinely survive closing
+  // the browser, restarting the computer, or a full reboot — not just a
+  // page refresh. localStorage is origin-scoped and persists until the
+  // user clears site data, which is exactly the durability this app's
+  // discipline features depend on (see e.g. the six-hour lockout).
+  //
+  // Every call site in this file uses S.get(key, shared) / S.set(key,
+  // value, shared) — the `shared` flag is a holdover from an earlier
+  // storage backend and is ignored here, kept only so no call sites
+  // needed to change.
+  const STORAGE_PREFIX = 'trading-companion:';
+  const S = {
+    async get(key){
+      try{
+        const raw = localStorage.getItem(STORAGE_PREFIX + key);
+        return raw === null ? null : { value: raw };
+      }catch(e){
+        // Storage can throw in some private-browsing modes — fail soft,
+        // same as every call site already expects.
+        return null;
+      }
+    },
+    async set(key, value){
+      try{
+        localStorage.setItem(STORAGE_PREFIX + key, value);
+        return true;
+      }catch(e){
+        return false;
+      }
+    }
+  };
   const todayStr = () => new Date().toISOString().slice(0,10);
 
   // ============================================================
